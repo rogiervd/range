@@ -88,7 +88,6 @@ BOOST_AUTO_TEST_CASE(error)
 
 BOOST_AUTO_TEST_CASE(long_file)
 {
-    // std::filesystem has no equivalent of boost::filesystem::unique_path.
     std::random_device random;
     auto temporary_file_name = std::filesystem::temp_directory_path()
         / ("range-test-buffer-file-" + std::to_string(random()));

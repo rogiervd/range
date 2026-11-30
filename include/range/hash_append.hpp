@@ -23,30 +23,6 @@ namespace range {
 
 namespace callable {
 
-    namespace hash_append_detail {
-
-        template <class Hash, class Flavor> class append_element
-        {
-            Hash & hash_;
-            Flavor const & flavor_;
-            std::size_t & count_;
-
-        public:
-            append_element(
-                Hash & hash, Flavor const & flavor, std::size_t & count)
-            : hash_(hash), flavor_(flavor), count_(count)
-            {}
-
-            template <class Element>
-            void operator()(Element const & element) const
-            {
-                boost::hash2::hash_append(hash_, flavor_, element);
-                ++count_;
-            }
-        };
-
-    }  // namespace hash_append_detail
-
     struct hash_append
     {
         template <class Hash, class Flavor, class Range, class Direction>
@@ -57,9 +33,10 @@ namespace callable {
             std::size_t count = 0;
             range::for_each(
                 range::view_once(std::forward<Range>(range), direction),
-                direction,
-                hash_append_detail::append_element<Hash, Flavor>(
-                    hash, flavor, count));
+                direction, [&hash, &flavor, &count](auto const & element) {
+                    boost::hash2::hash_append(hash, flavor, element);
+                    ++count;
+                });
             boost::hash2::hash_append_size(hash, flavor, count);
         }
 

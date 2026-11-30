@@ -76,18 +76,6 @@ template <class Iterator, class Enable = void> class iterator_range;
 namespace iterator_range_detail {
 
     /**
-    Evaluate to true iff an iterator_range<Iterator> should be constructible
-    from an iterator_range<OtherIterator>: if the iterator types are different
-    but OtherIterator is convertible to Iterator.
-    */
-    template <class OtherIterator, class Iterator>
-    struct is_convertible_iterator
-    : std::integral_constant<
-          bool,
-          !std::is_same<OtherIterator, Iterator>::value
-              && std::is_convertible<OtherIterator, Iterator>::value> {};
-
-    /**
     Base class for both iterator_range's that can be copied, and ones that
     can't.
     */
@@ -202,8 +190,7 @@ public:
     template <
         class OtherIterator,
         class Enable = typename std::enable_if<
-            iterator_range_detail::is_convertible_iterator<
-                OtherIterator, Iterator>::value>::type>
+            std::is_convertible<OtherIterator, Iterator>::value>::type>
     iterator_range(iterator_range<OtherIterator> const & that)
     : base(that.begin(), that.end())
     {}
@@ -211,8 +198,7 @@ public:
     template <
         class OtherIterator,
         class Enable = typename std::enable_if<
-            iterator_range_detail::is_convertible_iterator<
-                OtherIterator, Iterator>::value>::type>
+            std::is_convertible<OtherIterator, Iterator>::value>::type>
     iterator_range(iterator_range<OtherIterator> && that)
     : base(std::move(that.begin()), std::move(that.end()))
     {}
@@ -314,8 +300,7 @@ public:
     template <
         class OtherIterator,
         class Enable = typename std::enable_if<
-            iterator_range_detail::is_convertible_iterator<
-                OtherIterator, Iterator>::value>::type>
+            std::is_convertible<OtherIterator, Iterator>::value>::type>
     iterator_range(iterator_range<OtherIterator> && that)
     : base(std::move(that.begin()), std::move(that.end()))
     {}

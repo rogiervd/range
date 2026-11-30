@@ -34,6 +34,9 @@ Therefore, it does not have a copy constructor; first() and drop() only take
 an rvalue, as does chop(), which is the most useful operation.
 An iterator_range based on forward iterators can be copied without any problems.
 
+An iterator_range cannot be default-constructed, since a range must always
+have a valid begin and end.
+
 <c>default_direction (range)</c> just returns front.
 
 <c>empty (range)</c> is always defined.
@@ -95,8 +98,6 @@ namespace iterator_range_detail {
         iterator_range_base(Iterator const & begin, Iterator const & end)
         : begin_(begin), end_(end)
         {}
-
-        iterator_range_base() = default;
 
         iterator_range_base(iterator_range_base const &) = default;
 
@@ -167,7 +168,6 @@ template <class Iterator> class iterator_range<
     typedef decltype(*std::declval<Iterator const &>()) dereference_type;
 
 public:
-    iterator_range() = default;
     iterator_range(iterator_range const &) = default;
     iterator_range(iterator_range &&) = default;
 
@@ -254,7 +254,6 @@ template <class Iterator> class iterator_range<
     typedef iterator_range_detail::iterator_range_base<Iterator> base;
 
 public:
-    iterator_range() = default;
     // For input iterators, delete the copy constructor and provide only a
     // move constructor.
     iterator_range(iterator_range const &) = delete;

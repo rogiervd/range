@@ -34,6 +34,12 @@ Therefore, it does not have a copy constructor; first() and drop() only take
 an rvalue, as does chop(), which is the most useful operation.
 An iterator_range based on forward iterators can be copied without any problems.
 
+An iterator_range<Iterator> can be implicitly constructed from an
+iterator_range<OtherIterator> if OtherIterator is convertible to Iterator.
+For example, an iterator_range over a container's iterator can be converted
+into an iterator_range over its const_iterator.
+For input iterators, this conversion is only possible from an rvalue.
+
 <c>default_direction (range)</c> just returns front.
 
 <c>empty (range)</c> is always defined.
@@ -68,6 +74,18 @@ This can be seen in the assertions.
 template <class Iterator, class Enable = void> class iterator_range;
 
 namespace iterator_range_detail {
+
+    /**
+    Evaluate to true iff an iterator_range<Iterator> should be constructible
+    from an iterator_range<OtherIterator>: if the iterator types are different
+    but OtherIterator is convertible to Iterator.
+    */
+    template <class OtherIterator, class Iterator>
+    struct is_convertible_iterator
+    : std::integral_constant<
+          bool,
+          !std::is_same<OtherIterator, Iterator>::value
+              && std::is_convertible<OtherIterator, Iterator>::value> {};
 
     /**
     Base class for both iterator_range's that can be copied, and ones that
@@ -175,6 +193,30 @@ public:
     : base(begin, end)
     {}
 
+    /**
+    Construct from an iterator_range with a different iterator type that is
+    convertible to Iterator.
+    For example, this converts a range of non-const iterators into a range of
+    const iterators.
+    */
+    template <
+        class OtherIterator,
+        class Enable = typename std::enable_if<
+            iterator_range_detail::is_convertible_iterator<
+                OtherIterator, Iterator>::value>::type>
+    iterator_range(iterator_range<OtherIterator> const & that)
+    : base(that.begin(), that.end())
+    {}
+
+    template <
+        class OtherIterator,
+        class Enable = typename std::enable_if<
+            iterator_range_detail::is_convertible_iterator<
+                OtherIterator, Iterator>::value>::type>
+    iterator_range(iterator_range<OtherIterator> && that)
+    : base(std::move(that.begin()), std::move(that.end()))
+    {}
+
     iterator_range & operator=(iterator_range const &) = default;
     iterator_range & operator=(iterator_range &&) = default;
 
@@ -262,6 +304,20 @@ public:
 
     iterator_range(Iterator const & begin, Iterator const & end)
     : base(begin, end)
+    {}
+
+    /**
+    Construct from an rvalue iterator_range with a different iterator type
+    that is convertible to Iterator.
+    Since input ranges cannot be copied, this is only possible from an rvalue.
+    */
+    template <
+        class OtherIterator,
+        class Enable = typename std::enable_if<
+            iterator_range_detail::is_convertible_iterator<
+                OtherIterator, Iterator>::value>::type>
+    iterator_range(iterator_range<OtherIterator> && that)
+    : base(std::move(that.begin()), std::move(that.end()))
     {}
 
     iterator_range & operator=(iterator_range const &) = delete;

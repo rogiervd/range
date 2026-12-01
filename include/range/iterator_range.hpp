@@ -37,6 +37,12 @@ An iterator_range based on forward iterators can be copied without any problems.
 An iterator_range cannot be default-constructed, since a range must always
 have a valid begin and end.
 
+An iterator_range<Iterator> can be implicitly constructed from an
+iterator_range<OtherIterator> if OtherIterator is convertible to Iterator.
+For example, an iterator_range over a container's iterator can be converted
+into an iterator_range over its const_iterator.
+For input iterators, this conversion is only possible from an rvalue.
+
 <c>default_direction (range)</c> just returns front.
 
 <c>empty (range)</c> is always defined.
@@ -175,6 +181,28 @@ public:
     : base(begin, end)
     {}
 
+    /**
+    Construct from an iterator_range with a different iterator type that is
+    convertible to Iterator.
+    For example, this converts a range of non-const iterators into a range of
+    const iterators.
+    */
+    template <
+        class OtherIterator,
+        class Enable = typename std::enable_if<
+            std::is_convertible<OtherIterator, Iterator>::value>::type>
+    iterator_range(iterator_range<OtherIterator> const & that)
+    : base(that.begin(), that.end())
+    {}
+
+    template <
+        class OtherIterator,
+        class Enable = typename std::enable_if<
+            std::is_convertible<OtherIterator, Iterator>::value>::type>
+    iterator_range(iterator_range<OtherIterator> && that)
+    : base(std::move(that.begin()), std::move(that.end()))
+    {}
+
     iterator_range & operator=(iterator_range const &) = default;
     iterator_range & operator=(iterator_range &&) = default;
 
@@ -261,6 +289,19 @@ public:
 
     iterator_range(Iterator const & begin, Iterator const & end)
     : base(begin, end)
+    {}
+
+    /**
+    Construct from an rvalue iterator_range with a different iterator type
+    that is convertible to Iterator.
+    Since input ranges cannot be copied, this is only possible from an rvalue.
+    */
+    template <
+        class OtherIterator,
+        class Enable = typename std::enable_if<
+            std::is_convertible<OtherIterator, Iterator>::value>::type>
+    iterator_range(iterator_range<OtherIterator> && that)
+    : base(std::move(that.begin()), std::move(that.end()))
     {}
 
     iterator_range & operator=(iterator_range const &) = delete;

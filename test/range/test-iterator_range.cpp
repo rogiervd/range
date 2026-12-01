@@ -542,6 +542,24 @@ BOOST_AUTO_TEST_CASE(test_range_iterator_range_static)
     }
 }
 
+BOOST_AUTO_TEST_CASE(test_range_iterator_range_not_default_constructible)
+{
+    // An iterator_range must always be constructed from a begin and an end.
+    static_assert(!std::is_default_constructible<random_access_type>::value);
+    static_assert(!std::is_default_constructible<bidirectional_type>::value);
+    static_assert(
+        !std::is_default_constructible<const_bidirectional_type>::value);
+    static_assert(!std::is_default_constructible<forward_type>::value);
+    static_assert(!std::is_default_constructible<input_type>::value);
+
+    // Construction from begin and end iterators is still possible.
+    static_assert(std::is_constructible<
+                  random_access_type, random_access_container_type::iterator,
+                  random_access_container_type::iterator>::value);
+    static_assert(std::is_constructible<
+                  input_type, input_iterator_type, input_iterator_type>::value);
+}
+
 BOOST_AUTO_TEST_CASE(test_range_iterator_range_dynamic)
 {
     using range::back;

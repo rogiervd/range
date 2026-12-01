@@ -996,62 +996,16 @@ BOOST_AUTO_TEST_CASE(test_range_iterator_range_dynamic)
 /* Conversion between iterator_range types. */
 
 /**
-Minimal input iterator over an array, which can be converted from
-pointer_input_iterator<Other> if Other * is convertible to Value *.
-This allows conversion from a non-const to a const input iterator to be tested.
+Input iterator that behaves exactly like std::istream_iterator<float> but is a
+different type, which std::istream_iterator<float> converts to.
+The standard library does not seem to have a pair of input iterators where one
+converts to the other.
 */
-template <class Value> class pointer_input_iterator
+struct converted_input_iterator : input_iterator_type
 {
-public:
-    typedef std::input_iterator_tag iterator_category;
-    typedef typename std::remove_const<Value>::type value_type;
-    typedef std::ptrdiff_t difference_type;
-    typedef Value * pointer;
-    typedef Value & reference;
-
-    explicit pointer_input_iterator(Value * position) : position_(position) {}
-
-    template <
-        class OtherValue,
-        class Enable = typename std::enable_if<
-            std::is_convertible<OtherValue *, Value *>::value>::type>
-    pointer_input_iterator(pointer_input_iterator<OtherValue> const & that)
-    : position_(that.position())
+    converted_input_iterator(input_iterator_type const & that)
+    : input_iterator_type(that)
     {}
-
-    Value * position() const { return position_; }
-
-    reference operator*() const { return *position_; }
-
-    pointer_input_iterator & operator++()
-    {
-        ++position_;
-        return *this;
-    }
-
-    pointer_input_iterator operator++(int)
-    {
-        pointer_input_iterator result = *this;
-        ++position_;
-        return result;
-    }
-
-    friend bool operator==(
-        pointer_input_iterator const & left,
-        pointer_input_iterator const & right)
-    {
-        return left.position_ == right.position_;
-    }
-
-    friend bool operator!=(
-        pointer_input_iterator const & left,
-        pointer_input_iterator const & right)
-    {
-        return !(left == right);
-    }
-
-private:
-    Value * position_;
 };
 
 BOOST_AUTO_TEST_CASE(test_range_iterator_range_conversion_static)
@@ -1060,10 +1014,8 @@ BOOST_AUTO_TEST_CASE(test_range_iterator_range_conversion_static)
         const_random_access_type;
     typedef range::iterator_range<forward_container_type::const_iterator>
         const_forward_type;
-    typedef range::iterator_range<pointer_input_iterator<int>>
-        mutable_input_type;
-    typedef range::iterator_range<pointer_input_iterator<int const>>
-        const_input_type;
+    typedef range::iterator_range<converted_input_iterator>
+        converted_input_type;
 
     // Non-const to const: implicit conversion from lvalues and rvalues.
     static_assert(std::is_convertible<
@@ -1099,13 +1051,11 @@ BOOST_AUTO_TEST_CASE(test_range_iterator_range_conversion_static)
 
     // Input ranges: only from rvalues, since they cannot be copied.
     static_assert(
-        std::is_convertible<mutable_input_type &&, const_input_type>::value);
+        std::is_convertible<input_type &&, converted_input_type>::value);
     static_assert(
-        !std::is_constructible<const_input_type, mutable_input_type &>::value);
+        !std::is_constructible<converted_input_type, input_type &>::value);
     static_assert(!std::is_constructible<
-                  const_input_type, mutable_input_type const &>::value);
-    static_assert(
-        !std::is_constructible<mutable_input_type, const_input_type &&>::value);
+                  converted_input_type, input_type const &>::value);
 
     // Assignment works through the implicit conversion.
     static_assert(std::is_assignable<
@@ -1113,9 +1063,9 @@ BOOST_AUTO_TEST_CASE(test_range_iterator_range_conversion_static)
     static_assert(!std::is_assignable<
                   random_access_type &, const_random_access_type &>::value);
     static_assert(
-        std::is_assignable<const_input_type &, mutable_input_type &&>::value);
+        std::is_assignable<converted_input_type &, input_type &&>::value);
     static_assert(
-        !std::is_assignable<const_input_type &, mutable_input_type &>::value);
+        !std::is_assignable<converted_input_type &, input_type &>::value);
 }
 
 BOOST_AUTO_TEST_CASE(test_range_iterator_range_conversion_dynamic)
@@ -1214,26 +1164,19 @@ BOOST_AUTO_TEST_CASE(test_range_iterator_range_conversion_dynamic)
 
     // Input iterators.
     {
-        typedef range::iterator_range<pointer_input_iterator<int>>
-            mutable_input_type;
-        typedef range::iterator_range<pointer_input_iterator<int const>>
-            const_input_type;
+        typedef range::iterator_range<converted_input_iterator>
+            converted_input_type;
 
-        int values[] = {10, 11, 12};
-        mutable_input_type i(
-            pointer_input_iterator<int>(values),
-            pointer_input_iterator<int>(values + 3));
+        std::stringstream stream("1.5 2.5 3.5");
+        input_type i {input_iterator_type(stream), input_iterator_type()};
 
-        const_input_type ci = std::move(i);
-        BOOST_CHECK(ci.begin().position() == values);
-        BOOST_CHECK(ci.end().position() == values + 3);
-
+        converted_input_type ci = std::move(i);
         static_assert(
-            std::is_same<decltype(range::chop_in_place(ci)), int>::value);
-        BOOST_CHECK_EQUAL(range::chop_in_place(ci), 10);
-        BOOST_CHECK_EQUAL(range::chop_in_place(ci), 11);
+            std::is_same<decltype(range::chop_in_place(ci)), float>::value);
+        BOOST_CHECK_EQUAL(range::chop_in_place(ci), 1.5f);
+        BOOST_CHECK_EQUAL(range::chop_in_place(ci), 2.5f);
         BOOST_CHECK(!empty(ci));
-        BOOST_CHECK_EQUAL(range::chop_in_place(ci), 12);
+        BOOST_CHECK_EQUAL(range::chop_in_place(ci), 3.5f);
         BOOST_CHECK(empty(ci));
     }
 }

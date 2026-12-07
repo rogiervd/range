@@ -255,4 +255,28 @@ BOOST_AUTO_TEST_CASE(test_range_reverse_heterogeneous)
     }
 }
 
+BOOST_AUTO_TEST_CASE(test_range_reverse_range_based_for)
+{
+    std::vector<int> v{7, 18, 29};
+
+    // Read the elements in reverse order.
+    {
+        std::vector<int> result;
+        for (auto & element : reverse(v))
+            result.push_back(element);
+        BOOST_CHECK((result == std::vector<int>{29, 18, 7}));
+    }
+
+    // Modify the underlying elements through the reference.
+    {
+        int count = 0;
+        for (auto & element : reverse(v)) {
+            element += 100 * count;
+            ++count;
+        }
+        BOOST_CHECK_EQUAL(count, 3);
+        BOOST_CHECK((v == std::vector<int>{207, 118, 29}));
+    }
+}
+
 BOOST_AUTO_TEST_SUITE_END()

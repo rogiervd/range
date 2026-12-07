@@ -288,8 +288,7 @@ range.
 
 \see begin() for why \c Dummy is there.
 */
-template <class Range, class... Dummy>
-inline auto end(Range & range, Dummy...)
+template <class Range, class... Dummy> inline auto end(Range & range, Dummy...)
 {
     static_assert(sizeof...(Dummy) == 0, "Only one argument expected.");
     return callable::end()(range);

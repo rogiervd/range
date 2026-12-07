@@ -253,9 +253,22 @@ the same type, or they may be different types.
     The range to iterate over.
     This range must be copyable, because end() needs to be called on the same
 range.
+
+\internal
+The trailing parameter pack \c Dummy is never used: it makes this overload less
+specialised than \c std::begin and \c std::end.
+These free functions accept any type, and argument-dependent lookup finds them
+for any type that has namespace \c range as an associated namespace, for
+example <c>std::vector<range::iterator_range<...>></c>.
+Without the pack, <c>using std::begin; begin (v)</c> would then be ambiguous.
+With it, \c std::begin is preferred when both are viable, and these functions
+are used only for types that \c std::begin does not accept.
+\endinternal
 */
-template <class Range> inline auto begin(Range & range)
+template <class Range, class... Dummy>
+inline auto begin(Range & range, Dummy...)
 {
+    static_assert(sizeof...(Dummy) == 0, "Only one argument expected.");
     return callable::begin()(range);
 }
 
@@ -272,9 +285,13 @@ the same type, or they may be different types.
     The range to iterate over.
     This range must be copyable, because begin() needs to be called on the same
 range.
+
+\see begin() for why \c Dummy is there.
 */
-template <class Range> inline auto end(Range & range)
+template <class Range, class... Dummy>
+inline auto end(Range & range, Dummy...)
 {
+    static_assert(sizeof...(Dummy) == 0, "Only one argument expected.");
     return callable::end()(range);
 }
 

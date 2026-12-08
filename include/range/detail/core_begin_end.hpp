@@ -82,7 +82,10 @@ namespace begin_end_detail {
 
         iterable_adaptor(View const & range_view) : view_(range_view) {}
 
-        auto operator*() const { return ::range::first(view_, front); }
+        decltype(auto) operator*() const
+        {
+            return ::range::first(view_, front);
+        }
 
         iterable_adaptor & operator++()
         {

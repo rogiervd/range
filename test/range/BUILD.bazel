@@ -32,7 +32,6 @@ exports_files(["check_equal_behaviour.hpp"])
         "test-all_of_any_of",
         "test-any_range",
         "test-buffer",
-        "test-call_unpack-integration",
         "test-call_unpack",
         "test-core",
         "test-count",

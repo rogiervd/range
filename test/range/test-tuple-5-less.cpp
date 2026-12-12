@@ -20,8 +20,6 @@ compile-time constants, and the metafunctions used to implement comparison.
 
 #include "meta/vector.hpp"
 
-#include "utility/returns.hpp"
-
 #include "range/core.hpp"
 #include "range/detail/tuple-compare.hpp"
 #include "range/less_lexicographical.hpp"
@@ -38,18 +36,24 @@ compile-time constants, and the metafunctions used to implement comparison.
 struct less
 {
     template <class Left, class Right>
-    auto operator()(Left left, Right right) const RETURNS(left < right);
+    auto operator()(Left left, Right right) const
+    {
+        return left < right;
+    }
 };
 
 struct greater
 {
     template <class Left, class Right>
-    auto operator()(Left left, Right right) const RETURNS(left > right);
+    auto operator()(Left left, Right right) const
+    {
+        return left > right;
+    }
 };
 
 struct negate
 {
-    template <class Type> auto operator()(Type i) const RETURNS(-i);
+    template <class Type> auto operator()(Type i) const { return -i; }
 };
 
 BOOST_AUTO_TEST_SUITE(range_test_tuple_less)

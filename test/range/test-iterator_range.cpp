@@ -21,6 +21,7 @@
 
 #include "range/core.hpp"
 #include "range/direction.hpp"
+#include "range/tuple.hpp"
 
 
 BOOST_AUTO_TEST_SUITE(test_range_iterator_range)
@@ -540,6 +541,24 @@ BOOST_AUTO_TEST_CASE(test_range_iterator_range_static)
                           input_type &, direction::front)>::type,
                       float>);
     }
+}
+
+BOOST_AUTO_TEST_CASE(test_range_iterator_range_not_default_constructible)
+{
+    // An iterator_range must always be constructed from a begin and an end.
+    static_assert(!std::is_default_constructible<random_access_type>::value);
+    static_assert(!std::is_default_constructible<bidirectional_type>::value);
+    static_assert(
+        !std::is_default_constructible<const_bidirectional_type>::value);
+    static_assert(!std::is_default_constructible<forward_type>::value);
+    static_assert(!std::is_default_constructible<input_type>::value);
+
+    // Construction from begin and end iterators is still possible.
+    static_assert(std::is_constructible<
+                  random_access_type, random_access_container_type::iterator,
+                  random_access_container_type::iterator>::value);
+    static_assert(std::is_constructible<
+                  input_type, input_iterator_type, input_iterator_type>::value);
 }
 
 BOOST_AUTO_TEST_CASE(test_range_iterator_range_dynamic)
@@ -1066,6 +1085,56 @@ BOOST_AUTO_TEST_CASE(test_make_iterator_range)
     BOOST_CHECK_EQUAL(first(ilir), 6);
     BOOST_CHECK_EQUAL(at(ilir, 1), 32);
 #endif
+}
+
+
+/*
+A container of a type from namespace range makes argument-dependent lookup find
+range::begin and range::end as well as std::begin and std::end.
+This used to make unqualified calls to begin() ambiguous, so that
+make_iterator_range failed on the container.
+*/
+BOOST_AUTO_TEST_CASE(test_make_iterator_range_container_of_range_types)
+{
+    random_access_container_type v;
+    v.push_back(4);
+    v.push_back(7);
+
+    std::vector<random_access_type> ranges;
+    ranges.push_back(range::make_iterator_range(v));
+    ranges.push_back(range::make_iterator_range(v.begin() + 1, v.end()));
+
+    {
+        using std::begin;
+        using std::end;
+        BOOST_CHECK(begin(ranges) == ranges.begin());
+        BOOST_CHECK(end(ranges) == ranges.end());
+    }
+
+    auto outer = range::make_iterator_range(ranges);
+    BOOST_CHECK_EQUAL(range::size(outer), 2u);
+    BOOST_CHECK_EQUAL(range::size(range::first(outer)), 2u);
+    BOOST_CHECK_EQUAL(range::first(range::first(outer)), 4);
+    BOOST_CHECK_EQUAL(range::first(range::at(outer, 1)), 7);
+
+    auto const_outer = range::make_iterator_range(
+        static_cast<std::vector<random_access_type> const &>(ranges));
+    BOOST_CHECK_EQUAL(range::size(const_outer), 2u);
+
+    std::vector<range::tuple<int>> tuples;
+    tuples.push_back(range::make_tuple(5));
+    {
+        using std::begin;
+        BOOST_CHECK(begin(tuples) == tuples.begin());
+    }
+    auto tuple_range = range::make_iterator_range(tuples);
+    BOOST_CHECK_EQUAL(range::size(tuple_range), 1u);
+    BOOST_CHECK_EQUAL(range::first(range::first(tuple_range)), 5);
+
+    // range::begin and range::end, called qualified, still work for types
+    // that also have member begin() and end().
+    BOOST_CHECK(range::begin(ranges.front()) == v.begin());
+    BOOST_CHECK(range::end(ranges.front()) == v.end());
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -239,11 +239,9 @@ BOOST_AUTO_TEST_CASE(test_range_less_lexicographical_mixed)
     CHECK_range_less_lexicographical(std::make_tuple(1, 4, 5), v1, false);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
-
-BOOST_AUTO_TEST_SUITE(range_test_less_lexicographical_constant)
-
 // Different from the helpers above: these work on compile-time constants.
+// Since they are in the test suite's namespace, this "negate" hides the global
+// one from here on.
 struct less
 {
     template <class Left, class Right>

@@ -398,10 +398,6 @@ BOOST_AUTO_TEST_CASE(test_any_range_copy_move)
     BOOST_CHECK_EQUAL(size(r2), 1u);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
-
-BOOST_AUTO_TEST_SUITE(test_range_any_range_capability)
-
 using range::capability::detect_capabilities;
 using range::capability::detect_capabilities_for_key;
 using range::capability::detect_capability_keys;
@@ -595,10 +591,6 @@ BOOST_AUTO_TEST_CASE(test_is_subset)
                   detect_capabilities<empty_tuple>::type,
                   detect_capabilities<tuple>::type>::value);
 }
-
-BOOST_AUTO_TEST_SUITE_END()
-
-BOOST_AUTO_TEST_SUITE(test_range_make_any_range)
 
 BOOST_AUTO_TEST_CASE(test_make_any_range)
 {

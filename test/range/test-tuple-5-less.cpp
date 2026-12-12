@@ -169,13 +169,12 @@ BOOST_AUTO_TEST_CASE(types)
     RIME_CHECK_EQUAL(less_lexicographical(t4, t4), false);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
-
-BOOST_AUTO_TEST_SUITE(range_test_tuple_less_constant)
-
 // Comparison of tuples with compile-time constants is implemented specially for
 // comparison from the front only, so that is all that is tested.
 
+// These helpers work on compile-time constants.
+// Since they are in the test suite's namespace, this "negate" hides the global
+// one from here on.
 struct less
 {
     template <class Left, class Right>
@@ -192,15 +191,6 @@ struct negate
 {
     template <class Type> auto operator()(Type i) const RETURNS(-i);
 };
-
-using range::less_lexicographical;
-using range::make_tuple;
-using range::make_tuple_from;
-
-using range::drop;
-using range::front;
-
-using range::transform;
 
 #undef CHECK_tuple_view_less
 #define CHECK_tuple_view_less(r1, r2, value)                              \
@@ -291,15 +281,11 @@ BOOST_AUTO_TEST_CASE(constants)
         rime::true_);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
-
 /// Get the predicate results with rime::less and as a vector.
 /// This saves typing in the tests.
 template <class LeftTypes, class RightTypes> struct predicate_results
 : range::tuple_detail::less_lexicographical_detail::predicate_results<
       LeftTypes, RightTypes, rime::callable::less> {};
-
-BOOST_AUTO_TEST_SUITE(range_test_tuple_less_meta)
 
 BOOST_AUTO_TEST_CASE(test_meta)
 {

@@ -13,15 +13,12 @@ compile-time constants, and the metafunctions used to implement comparison.
 #define BOOST_TEST_MODULE range_test_tuple_less
 #include "boost/test/unit_test.hpp"
 
-#include <functional>
 #include <string>
 #include <type_traits>
 
 #include "boost/mpl/pair.hpp"
 
 #include "meta/vector.hpp"
-
-#include "utility/returns.hpp"
 
 #include "range/core.hpp"
 #include "range/detail/tuple-compare.hpp"
@@ -33,9 +30,30 @@ compile-time constants, and the metafunctions used to implement comparison.
 #include "rime/check/check_equal.hpp"
 #include "rime/core.hpp"
 
+// These helpers work on run-time values as well as on compile-time constants.
+// The latter would be converted to run-time values by, for example,
+// std::less<double>.
+struct less
+{
+    template <class Left, class Right>
+    auto operator()(Left left, Right right) const
+    {
+        return left < right;
+    }
+};
+
+struct greater
+{
+    template <class Left, class Right>
+    auto operator()(Left left, Right right) const
+    {
+        return left > right;
+    }
+};
+
 struct negate
 {
-    double operator()(double i) const { return -i; }
+    template <class Type> auto operator()(Type i) const { return -i; }
 };
 
 BOOST_AUTO_TEST_SUITE(range_test_tuple_less)
@@ -59,33 +77,30 @@ using range::transform;
             make_tuple_from(reverse(r1)), make_tuple_from(reverse(r2)), back), \
         value);                                                                \
                                                                                \
-    RIME_CHECK_EQUAL(                                                          \
-        less_lexicographical(r1, r2, std::less<double>()), value);             \
-    RIME_CHECK_EQUAL(                                                          \
-        less_lexicographical(r1, r2, front, std::less<double>()), value);      \
+    RIME_CHECK_EQUAL(less_lexicographical(r1, r2, less()), value);             \
+    RIME_CHECK_EQUAL(less_lexicographical(r1, r2, front, less()), value);      \
     RIME_CHECK_EQUAL(                                                          \
         less_lexicographical(                                                  \
             make_tuple_from(reverse(r1)), make_tuple_from(reverse(r2)), back,  \
-            std::less<double>()),                                              \
+            less()),                                                           \
         value);                                                                \
                                                                                \
     RIME_CHECK_EQUAL(                                                          \
         less_lexicographical(                                                  \
             make_tuple_from(range::transform(r1, negate())),                   \
-            make_tuple_from(range::transform(r2, negate())),                   \
-            std::greater<double>()),                                           \
+            make_tuple_from(range::transform(r2, negate())), greater()),       \
         value);                                                                \
     RIME_CHECK_EQUAL(                                                          \
         less_lexicographical(                                                  \
             make_tuple_from(range::transform(r1, negate())),                   \
             make_tuple_from(range::transform(r2, negate())), front,            \
-            std::greater<double>()),                                           \
+            greater()),                                                        \
         value);                                                                \
     RIME_CHECK_EQUAL(                                                          \
         less_lexicographical(                                                  \
             make_tuple_from(range::transform(reverse(r1), negate())),          \
             make_tuple_from(range::transform(reverse(r2), negate())), back,    \
-            std::greater<double>()),                                           \
+            greater()),                                                        \
         value)
 
 #define CHECK_tuple_less(r1, r2, value)   \
@@ -168,51 +183,6 @@ BOOST_AUTO_TEST_CASE(types)
     RIME_CHECK_EQUAL(less_lexicographical(t4, t3), false);
     RIME_CHECK_EQUAL(less_lexicographical(t4, t4), false);
 }
-
-// Comparison of tuples with compile-time constants is implemented specially for
-// comparison from the front only, so that is all that is tested.
-
-// These helpers work on compile-time constants.
-// Since they are in the test suite's namespace, this "negate" hides the global
-// one from here on.
-struct less
-{
-    template <class Left, class Right>
-    auto operator()(Left left, Right right) const RETURNS(left < right);
-};
-
-struct greater
-{
-    template <class Left, class Right>
-    auto operator()(Left left, Right right) const RETURNS(left > right);
-};
-
-struct negate
-{
-    template <class Type> auto operator()(Type i) const RETURNS(-i);
-};
-
-#undef CHECK_tuple_view_less
-#define CHECK_tuple_view_less(r1, r2, value)                              \
-    RIME_CHECK_EQUAL(less_lexicographical(r1, r2), value);                \
-    RIME_CHECK_EQUAL(less_lexicographical(r1, r2, front), value);         \
-                                                                          \
-    RIME_CHECK_EQUAL(less_lexicographical(r1, r2, less()), value);        \
-    RIME_CHECK_EQUAL(less_lexicographical(r1, r2, front, less()), value); \
-                                                                          \
-    RIME_CHECK_EQUAL(                                                     \
-        less_lexicographical(                                             \
-            make_tuple_from(range::transform(r1, negate())),              \
-            make_tuple_from(range::transform(r2, negate())), greater()),  \
-        value);                                                           \
-    RIME_CHECK_EQUAL(                                                     \
-        less_lexicographical(                                             \
-            make_tuple_from(range::transform(r1, negate())),              \
-            make_tuple_from(range::transform(r2, negate())), front,       \
-            greater()),                                                   \
-        value)
-
-// CHECK_tuple_less, defined above, uses this CHECK_tuple_view_less.
 
 BOOST_AUTO_TEST_CASE(constants)
 {

@@ -1012,6 +1012,189 @@ BOOST_AUTO_TEST_CASE(test_range_iterator_range_dynamic)
     }
 }
 
+/* Conversion between iterator_range types. */
+
+/**
+Input iterator that behaves exactly like std::istream_iterator<float> but is a
+different type, which std::istream_iterator<float> converts to.
+The standard library does not seem to have a pair of input iterators where one
+converts to the other.
+*/
+struct converted_input_iterator : input_iterator_type
+{
+    converted_input_iterator(input_iterator_type const & that)
+    : input_iterator_type(that)
+    {}
+};
+
+BOOST_AUTO_TEST_CASE(test_range_iterator_range_conversion_static)
+{
+    typedef range::iterator_range<random_access_container_type::const_iterator>
+        const_random_access_type;
+    typedef range::iterator_range<forward_container_type::const_iterator>
+        const_forward_type;
+    typedef range::iterator_range<converted_input_iterator>
+        converted_input_type;
+
+    // Non-const to const: implicit conversion from lvalues and rvalues.
+    static_assert(
+        std::is_convertible_v<random_access_type &, const_random_access_type>);
+    static_assert(std::is_convertible_v<
+                  random_access_type const &, const_random_access_type>);
+    static_assert(
+        std::is_convertible_v<random_access_type &&, const_random_access_type>);
+    static_assert(
+        std::is_convertible_v<bidirectional_type &, const_bidirectional_type>);
+    static_assert(
+        std::is_convertible_v<bidirectional_type &&, const_bidirectional_type>);
+    static_assert(
+        std::is_convertible_v<forward_type const &, const_forward_type>);
+    static_assert(std::is_convertible_v<forward_type &&, const_forward_type>);
+
+    // Const to non-const: not possible.
+    static_assert(
+        !std::is_constructible_v<random_access_type, const_random_access_type>);
+    static_assert(!std::is_constructible_v<
+                  random_access_type, const_random_access_type &>);
+    static_assert(
+        !std::is_constructible_v<bidirectional_type, const_bidirectional_type>);
+    static_assert(
+        !std::is_constructible_v<forward_type, const_forward_type const &>);
+
+    // Unrelated iterator types: not possible.
+    static_assert(
+        !std::is_constructible_v<random_access_type, bidirectional_type>);
+    static_assert(
+        !std::is_constructible_v<const_bidirectional_type, random_access_type>);
+
+    // Input ranges: only from rvalues, since they cannot be copied.
+    static_assert(std::is_convertible_v<input_type &&, converted_input_type>);
+    static_assert(!std::is_constructible_v<converted_input_type, input_type &>);
+    static_assert(
+        !std::is_constructible_v<converted_input_type, input_type const &>);
+
+    // Assignment works through the implicit conversion.
+    static_assert(
+        std::is_assignable_v<const_random_access_type &, random_access_type &>);
+    static_assert(!std::is_assignable_v<
+                  random_access_type &, const_random_access_type &>);
+    static_assert(std::is_assignable_v<converted_input_type &, input_type &&>);
+    static_assert(!std::is_assignable_v<converted_input_type &, input_type &>);
+}
+
+BOOST_AUTO_TEST_CASE(test_range_iterator_range_conversion_dynamic)
+{
+    using range::back;
+    using range::chop;
+    using range::drop;
+    using range::empty;
+    using range::first;
+    using range::front;
+    using range::size;
+
+    typedef range::iterator_range<random_access_container_type::const_iterator>
+        const_random_access_type;
+
+    // Random access: std::vector <int>.
+    {
+        random_access_container_type v;
+        v.push_back(4);
+        v.push_back(5);
+        v.push_back(6);
+
+        random_access_type r(v.begin(), v.end());
+
+        // Copy-convert from lvalue.
+        const_random_access_type cr = r;
+        static_assert(std::is_same_v<decltype(first(cr)), int const &>);
+        BOOST_CHECK_EQUAL(size(cr), 3u);
+        BOOST_CHECK_EQUAL(first(cr), 4);
+        BOOST_CHECK_EQUAL(first(cr, back), 6);
+        BOOST_CHECK(cr.begin() == v.cbegin());
+        BOOST_CHECK(cr.end() == v.cend());
+
+        // The original range is still usable and refers to the same elements.
+        BOOST_CHECK_EQUAL(size(r), 3u);
+        first(r) = 7;
+        BOOST_CHECK_EQUAL(first(cr), 7);
+        BOOST_CHECK_EQUAL(&first(cr), &first(r));
+
+        // Convert from rvalue.
+        const_random_access_type cr2 = drop(r);
+        BOOST_CHECK_EQUAL(size(cr2), 2u);
+        BOOST_CHECK_EQUAL(first(cr2), 5);
+
+        // Convert from range::make_iterator_range on a non-const container.
+        const_random_access_type cr3 = range::make_iterator_range(v);
+        BOOST_CHECK_EQUAL(size(cr3), 3u);
+        BOOST_CHECK_EQUAL(first(cr3), 7);
+
+        // Assignment.
+        cr3 = drop(r, 2);
+        BOOST_CHECK_EQUAL(size(cr3), 1u);
+        BOOST_CHECK_EQUAL(first(cr3), 6);
+        cr3 = r;
+        BOOST_CHECK_EQUAL(size(cr3), 3u);
+    }
+
+    // Bidirectional: std::list <double>.
+    {
+        bidirectional_container_type l;
+        l.push_back(1.5);
+        l.push_back(2.5);
+
+        bidirectional_type b(l.begin(), l.end());
+        const_bidirectional_type cb = b;
+        static_assert(std::is_same_v<decltype(first(cb)), double const &>);
+        BOOST_CHECK_EQUAL(first(cb), 1.5);
+        BOOST_CHECK_EQUAL(first(cb, back), 2.5);
+
+        auto chopped = chop(cb);
+        BOOST_CHECK_EQUAL(chopped.first(), 1.5);
+        BOOST_CHECK_EQUAL(first(chopped.rest()), 2.5);
+
+        const_bidirectional_type cb2 = std::move(b);
+        BOOST_CHECK_EQUAL(first(cb2), 1.5);
+        BOOST_CHECK_EQUAL(first(drop(cb2)), 2.5);
+        BOOST_CHECK(empty(drop(drop(cb2, back), back)));
+    }
+
+    // Forward: std::forward_list <char>.
+    {
+        typedef range::iterator_range<forward_container_type::const_iterator>
+            const_forward_type;
+
+        forward_container_type fl;
+        fl.push_front('b');
+        fl.push_front('a');
+
+        forward_type f(fl.begin(), fl.end());
+        const_forward_type cf = f;
+        static_assert(std::is_same_v<decltype(first(cf)), char const &>);
+        BOOST_CHECK_EQUAL(first(cf), 'a');
+        BOOST_CHECK_EQUAL(first(drop(cf)), 'b');
+        BOOST_CHECK(empty(drop(drop(cf))));
+    }
+
+    // Input iterators.
+    {
+        typedef range::iterator_range<converted_input_iterator>
+            converted_input_type;
+
+        std::stringstream stream("1.5 2.5 3.5");
+        input_type i {input_iterator_type(stream), input_iterator_type()};
+
+        converted_input_type ci = std::move(i);
+        static_assert(
+            std::is_same_v<decltype(range::chop_in_place(ci)), float>);
+        BOOST_CHECK_EQUAL(range::chop_in_place(ci), 1.5f);
+        BOOST_CHECK_EQUAL(range::chop_in_place(ci), 2.5f);
+        BOOST_CHECK(!empty(ci));
+        BOOST_CHECK_EQUAL(range::chop_in_place(ci), 3.5f);
+        BOOST_CHECK(empty(ci));
+    }
+}
+
 BOOST_AUTO_TEST_CASE(test_make_iterator_range)
 {
     using range::at;

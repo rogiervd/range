@@ -189,16 +189,16 @@ public:
     */
     template <
         class OtherIterator,
-        class Enable = typename std::enable_if<
-            std::is_convertible<OtherIterator, Iterator>::value>::type>
+        class Enable =
+            std::enable_if_t<std::is_convertible_v<OtherIterator, Iterator>>>
     iterator_range(iterator_range<OtherIterator> const & that)
     : base(that.begin(), that.end())
     {}
 
     template <
         class OtherIterator,
-        class Enable = typename std::enable_if<
-            std::is_convertible<OtherIterator, Iterator>::value>::type>
+        class Enable =
+            std::enable_if_t<std::is_convertible_v<OtherIterator, Iterator>>>
     iterator_range(iterator_range<OtherIterator> && that)
     : base(std::move(that.begin()), std::move(that.end()))
     {}
@@ -298,8 +298,8 @@ public:
     */
     template <
         class OtherIterator,
-        class Enable = typename std::enable_if<
-            std::is_convertible<OtherIterator, Iterator>::value>::type>
+        class Enable =
+            std::enable_if_t<std::is_convertible_v<OtherIterator, Iterator>>>
     iterator_range(iterator_range<OtherIterator> && that)
     : base(std::move(that.begin()), std::move(that.end()))
     {}

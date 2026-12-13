@@ -1036,54 +1036,49 @@ BOOST_AUTO_TEST_CASE(test_range_iterator_range_conversion_static)
         converted_input_type;
 
     // Non-const to const: implicit conversion from lvalues and rvalues.
-    static_assert(std::is_convertible<
-                  random_access_type &, const_random_access_type>::value);
-    static_assert(std::is_convertible<
-                  random_access_type const &, const_random_access_type>::value);
-    static_assert(std::is_convertible<
-                  random_access_type &&, const_random_access_type>::value);
-    static_assert(std::is_convertible<
-                  bidirectional_type &, const_bidirectional_type>::value);
-    static_assert(std::is_convertible<
-                  bidirectional_type &&, const_bidirectional_type>::value);
     static_assert(
-        std::is_convertible<forward_type const &, const_forward_type>::value);
+        std::is_convertible_v<random_access_type &, const_random_access_type>);
+    static_assert(std::is_convertible_v<
+                  random_access_type const &, const_random_access_type>);
     static_assert(
-        std::is_convertible<forward_type &&, const_forward_type>::value);
+        std::is_convertible_v<random_access_type &&, const_random_access_type>);
+    static_assert(
+        std::is_convertible_v<bidirectional_type &, const_bidirectional_type>);
+    static_assert(
+        std::is_convertible_v<bidirectional_type &&, const_bidirectional_type>);
+    static_assert(
+        std::is_convertible_v<forward_type const &, const_forward_type>);
+    static_assert(std::is_convertible_v<forward_type &&, const_forward_type>);
 
     // Const to non-const: not possible.
-    static_assert(!std::is_constructible<
-                  random_access_type, const_random_access_type>::value);
-    static_assert(!std::is_constructible<
-                  random_access_type, const_random_access_type &>::value);
-    static_assert(!std::is_constructible<
-                  bidirectional_type, const_bidirectional_type>::value);
-    static_assert(!std::is_constructible<
-                  forward_type, const_forward_type const &>::value);
+    static_assert(
+        !std::is_constructible_v<random_access_type, const_random_access_type>);
+    static_assert(!std::is_constructible_v<
+                  random_access_type, const_random_access_type &>);
+    static_assert(
+        !std::is_constructible_v<bidirectional_type, const_bidirectional_type>);
+    static_assert(
+        !std::is_constructible_v<forward_type, const_forward_type const &>);
 
     // Unrelated iterator types: not possible.
     static_assert(
-        !std::is_constructible<random_access_type, bidirectional_type>::value);
-    static_assert(!std::is_constructible<
-                  const_bidirectional_type, random_access_type>::value);
+        !std::is_constructible_v<random_access_type, bidirectional_type>);
+    static_assert(
+        !std::is_constructible_v<const_bidirectional_type, random_access_type>);
 
     // Input ranges: only from rvalues, since they cannot be copied.
+    static_assert(std::is_convertible_v<input_type &&, converted_input_type>);
+    static_assert(!std::is_constructible_v<converted_input_type, input_type &>);
     static_assert(
-        std::is_convertible<input_type &&, converted_input_type>::value);
-    static_assert(
-        !std::is_constructible<converted_input_type, input_type &>::value);
-    static_assert(!std::is_constructible<
-                  converted_input_type, input_type const &>::value);
+        !std::is_constructible_v<converted_input_type, input_type const &>);
 
     // Assignment works through the implicit conversion.
-    static_assert(std::is_assignable<
-                  const_random_access_type &, random_access_type &>::value);
-    static_assert(!std::is_assignable<
-                  random_access_type &, const_random_access_type &>::value);
     static_assert(
-        std::is_assignable<converted_input_type &, input_type &&>::value);
-    static_assert(
-        !std::is_assignable<converted_input_type &, input_type &>::value);
+        std::is_assignable_v<const_random_access_type &, random_access_type &>);
+    static_assert(!std::is_assignable_v<
+                  random_access_type &, const_random_access_type &>);
+    static_assert(std::is_assignable_v<converted_input_type &, input_type &&>);
+    static_assert(!std::is_assignable_v<converted_input_type &, input_type &>);
 }
 
 BOOST_AUTO_TEST_CASE(test_range_iterator_range_conversion_dynamic)
@@ -1110,7 +1105,7 @@ BOOST_AUTO_TEST_CASE(test_range_iterator_range_conversion_dynamic)
 
         // Copy-convert from lvalue.
         const_random_access_type cr = r;
-        static_assert(std::is_same<decltype(first(cr)), int const &>::value);
+        static_assert(std::is_same_v<decltype(first(cr)), int const &>);
         BOOST_CHECK_EQUAL(size(cr), 3u);
         BOOST_CHECK_EQUAL(first(cr), 4);
         BOOST_CHECK_EQUAL(first(cr, back), 6);
@@ -1149,7 +1144,7 @@ BOOST_AUTO_TEST_CASE(test_range_iterator_range_conversion_dynamic)
 
         bidirectional_type b(l.begin(), l.end());
         const_bidirectional_type cb = b;
-        static_assert(std::is_same<decltype(first(cb)), double const &>::value);
+        static_assert(std::is_same_v<decltype(first(cb)), double const &>);
         BOOST_CHECK_EQUAL(first(cb), 1.5);
         BOOST_CHECK_EQUAL(first(cb, back), 2.5);
 
@@ -1174,7 +1169,7 @@ BOOST_AUTO_TEST_CASE(test_range_iterator_range_conversion_dynamic)
 
         forward_type f(fl.begin(), fl.end());
         const_forward_type cf = f;
-        static_assert(std::is_same<decltype(first(cf)), char const &>::value);
+        static_assert(std::is_same_v<decltype(first(cf)), char const &>);
         BOOST_CHECK_EQUAL(first(cf), 'a');
         BOOST_CHECK_EQUAL(first(drop(cf)), 'b');
         BOOST_CHECK(empty(drop(drop(cf))));
@@ -1190,7 +1185,7 @@ BOOST_AUTO_TEST_CASE(test_range_iterator_range_conversion_dynamic)
 
         converted_input_type ci = std::move(i);
         static_assert(
-            std::is_same<decltype(range::chop_in_place(ci)), float>::value);
+            std::is_same_v<decltype(range::chop_in_place(ci)), float>);
         BOOST_CHECK_EQUAL(range::chop_in_place(ci), 1.5f);
         BOOST_CHECK_EQUAL(range::chop_in_place(ci), 2.5f);
         BOOST_CHECK(!empty(ci));

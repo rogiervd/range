@@ -5,12 +5,15 @@
 #ifndef RANGE_LESS_LEXICOGRAPHICAL_HPP_INCLUDED
 #define RANGE_LESS_LEXICOGRAPHICAL_HPP_INCLUDED
 
-#include <boost/mpl/and.hpp>
-#include <boost/utility/enable_if.hpp>
+#include <type_traits>
 
 #include "rime/always.hpp"
 #include "rime/call_if.hpp"
 #include "rime/core.hpp"
+
+#include "utility/returns.hpp"
+
+#include "range/direction.hpp"
 
 #include "core.hpp"
 
@@ -20,14 +23,16 @@ namespace less_lexicographical_detail {
 
     template <class Direction, class Less> struct less_lexicographical_default
     {
-    private:
-        // Homogeneous implementation.
-        struct when_homogeneous
+    public:
+        template <class Range1, class Range2> auto operator()(
+            Range1 && range1, Range2 && range2, Direction const & direction,
+            Less && less) const
         {
-            template <class Range1, class Range2> bool operator()(
-                Range1 range1, Range2 range2, Direction const & direction,
-                Less && less)
-            {
+            // The lambdas are templated on their arguments so they don't get
+            // instantiated for the wrong arguments, e.g. empty ranges.
+
+            // Homogeneous implementation.
+            auto when_homogeneous = [&](auto & range1, auto & range2) -> bool {
                 while (!range::empty(range1, direction)
                        && !range::empty(range2, direction)) {
                     if (less(
@@ -45,125 +50,65 @@ namespace less_lexicographical_detail {
                     range2 = range::drop(std::move(range2), direction);
                 }
                 return !range::empty(range2, direction);
-            }
-        };
+            };
 
-        struct when_range2_not_empty;
-        struct when_neither_empty;
-        struct when_range1_not_less;
-        // The dummy type parameter allows it to call this class itself.
-        template <class Dummy> struct next;
+            // Heterogeneous implementation: recursive.
 
-        // Heterogeneous implementation: recursive.
-        struct when_heterogeneous
-        {
-            template <class Range1, class Range2> auto operator()(
-                Range1 && range1, Range2 && range2, Direction const & direction,
-                Less && less) const
-                // This is the run-time recursive implementation:
-                /*{
-                    if (range::empty (range2, direction))
-                        // Also if both are empty.
-                        return false;
-                    else if (range::empty (range1, direction))
-                        return true;
-                    else if (range::first (range1, direction)
-                            < range::first (range2, direction))
-                        return true;
-                    else if (range::first (range2, direction)
-                            < range::first (range1, direction))
-                        return false;
-                    else {
-                        return (*this) (range::drop (range1, direction),
-                            range::drop (range2, direction), direction);
-                    }
-                }*/
-                RETURNS(
-                    rime::call_if(
-                        range::empty(range2, direction),
-                        rime::always<rime::false_type>(),
-                        when_range2_not_empty(), std::forward<Range1>(range1),
-                        std::forward<Range2>(range2), direction,
-                        std::forward<Less>(less)));
-        };
+            /// If both first elements are equal: process the tails recursively.
+            auto next = [&](auto & range1, auto & range2) {
+                return (*this)(
+                    range::drop(std::forward<Range1>(range1), direction),
+                    range::drop(std::forward<Range2>(range2), direction),
+                    direction, std::forward<Less>(less));
+            };
 
-        struct when_range2_not_empty
-        {
-            template <class Range1, class Range2> auto operator()(
-                Range1 && range1, Range2 && range2, Direction const & direction,
-                Less && less) const
-                RETURNS(
-                    rime::call_if(
-                        range::empty(range1, direction),
-                        rime::always<rime::true_type>(), when_neither_empty(),
-                        std::forward<Range1>(range1),
-                        std::forward<Range2>(range2), direction,
-                        std::forward<Less>(less)));
-        };
+            // If neither range is empty: compare the first element.
+            auto when_neither_empty_2 = [&](auto & range1, auto & range2) {
+                return rime::call_if(
+                    less(
+                        range::first(range1, direction),
+                        range::first(range2, direction)),
+                    rime::always<rime::true_type>(),
+                    [&](auto & range1, auto & range2) {
+                        return rime::call_if(
+                            less(
+                                range::first(range2, direction),
+                                range::first(range1, direction)),
+                            rime::always<rime::false_type>(), next, range1,
+                            range2);
+                    },
+                    range1, range2);
+            };
 
-        struct when_neither_empty
-        {
-            template <class Range1, class Range2> auto operator()(
-                Range1 && range1, Range2 && range2, Direction const & direction,
-                Less && less) const
-                RETURNS(
-                    rime::call_if(
-                        less(
-                            range::first(range1, direction),
-                            range::first(range2, direction)),
-                        rime::always<rime::true_type>(), when_range1_not_less(),
-                        std::forward<Range1>(range1),
-                        std::forward<Range2>(range2), direction,
-                        std::forward<Less>(less)));
-        };
+            auto when_heterogeneous = [&](auto & range1, auto & range2) {
+                return rime::call_if(
+                    range::empty(range2, direction),
+                    // Also if both are empty.
+                    [](auto &...) { return rime::false_; },
+                    [&](auto & range1, auto & range2) {
+                        return rime::call_if(
+                            range::empty(range1, direction),
+                            rime::always<rime::true_type>(),
+                            when_neither_empty_2, range1, range2);
+                    },
+                    range1, range2);
+            };
 
-        struct when_range1_not_less
-        {
-            template <class Range1, class Range2> auto operator()(
-                Range1 && range1, Range2 && range2, Direction const & direction,
-                Less && less) const
-                RETURNS(
-                    rime::call_if(
-                        less(
-                            range::first(range2, direction),
-                            range::first(range1, direction)),
-                        rime::always<rime::false_type>(), next<Range1>(),
-                        std::forward<Range1>(range1),
-                        std::forward<Range2>(range2), direction,
-                        std::forward<Less>(less)));
-        };
-
-        template <class Dummy> struct next
-        {
-            template <class Range1, class Range2> auto operator()(
-                Range1 && range1, Range2 && range2, Direction const & direction,
-                Less && less) const
-                RETURNS(
-                    less_lexicographical_default()(
-                        range::drop(std::forward<Range1>(range1), direction),
-                        range::drop(std::forward<Range2>(range2), direction),
-                        direction, std::forward<Less>(less)));
-        };
-
-    public:
-        template <class Range1, class Range2> auto operator()(
-            Range1 && range1, Range2 && range2, Direction const & direction,
-            Less && less) const
-            RETURNS(
-                rime::call_if(
-                    rime::and_(
-                        is_homogeneous<Range1, Direction>(),
-                        is_homogeneous<Range2, Direction>()),
-                    when_homogeneous(), when_heterogeneous(),
-                    std::forward<Range1>(range1), std::forward<Range2>(range2),
-                    direction, std::forward<Less>(less)));
+            return rime::call_if(
+                rime::and_(
+                    is_homogeneous<Range1, Direction>(),
+                    is_homogeneous<Range2, Direction>()),
+                when_homogeneous, when_heterogeneous, range1, range2);
+        }
     };
 
     struct less
     {
         template <class Left, class Right>
         auto operator()(Left && left, Right && right) const
-            RETURNS(std::forward<Left>(left) < std::forward<Right>(right));
+        {
+            return std::forward<Left>(left) < std::forward<Right>(right);
+        }
     };
 
 }  // namespace less_lexicographical_detail
@@ -240,12 +185,13 @@ namespace callable {
             auto operator()(
                 Range1 && range1, Range2 && range2, Direction const & direction,
                 Predicate && predicate) const
-                RETURNS(
-                    dispatch()(
-                        range::view(std::forward<Range1>(range1), direction),
-                        range::view(std::forward<Range2>(range2), direction),
-                        direction, std::forward<Predicate>(predicate),
-                        pick_overload()));
+            {
+                return dispatch()(
+                    range::view(std::forward<Range1>(range1), direction),
+                    range::view(std::forward<Range2>(range2), direction),
+                    direction, std::forward<Predicate>(predicate),
+                    pick_overload());
+            }
 
             // Without direction; with predicate.
             // Use the default direction of the first range.
@@ -256,16 +202,17 @@ namespace callable {
             auto operator()(
                 Range1 && range1, Range2 && range2,
                 Predicate && predicate) const
-                RETURNS(
-                    dispatch()(
-                        range::view(
-                            std::forward<Range1>(range1),
-                            range::default_direction(range1)),
-                        range::view(
-                            std::forward<Range2>(range2),
-                            range::default_direction(range1)),
-                        range::default_direction(range1),
-                        std::forward<Predicate>(predicate), pick_overload()));
+            {
+                return dispatch()(
+                    range::view(
+                        std::forward<Range1>(range1),
+                        range::default_direction(range1)),
+                    range::view(
+                        std::forward<Range2>(range2),
+                        range::default_direction(range1)),
+                    range::default_direction(range1),
+                    std::forward<Predicate>(predicate), pick_overload());
+            }
 
             // With direction; without predicate.
             // Use less().
@@ -276,18 +223,20 @@ namespace callable {
             auto operator()(
                 Range1 && range1, Range2 && range2,
                 Direction const & direction) const
-                RETURNS(
-                    dispatch()(
-                        range::view(std::forward<Range1>(range1), direction),
-                        range::view(std::forward<Range2>(range2), direction),
-                        direction, less_lexicographical_detail::less(),
-                        pick_overload()));
+            {
+                return dispatch()(
+                    range::view(std::forward<Range1>(range1), direction),
+                    range::view(std::forward<Range2>(range2), direction),
+                    direction, less_lexicographical_detail::less(),
+                    pick_overload());
+            }
 
             // Without direction, and without predicate.
             // Use the default direction of the first range and less.
             template <class Range1, class Range2>
-            auto operator()(Range1 && range1, Range2 && range2) const RETURNS(
-                dispatch()(
+            auto operator()(Range1 && range1, Range2 && range2) const
+            {
+                return dispatch()(
                     range::view(
                         std::forward<Range1>(range1),
                         range::default_direction(range1)),
@@ -295,7 +244,8 @@ namespace callable {
                         std::forward<Range2>(range2),
                         range::default_direction(range1)),
                     range::default_direction(range1),
-                    less_lexicographical_detail::less(), pick_overload()));
+                    less_lexicographical_detail::less(), pick_overload());
+            }
         };
 
     }  // namespace implementation

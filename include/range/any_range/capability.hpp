@@ -5,23 +5,22 @@
 #ifndef RANGE_ANY_RANGE_CAPABILITY_HPP_INCLUDED
 #define RANGE_ANY_RANGE_CAPABILITY_HPP_INCLUDED
 
+#include <cstddef>
 #include <type_traits>
 #include <utility>
 
-#include <boost/mpl/and.hpp>
-#include <boost/mpl/eval_if.hpp>
-#include <boost/mpl/identity.hpp>
-#include <boost/mpl/if.hpp>
-#include <boost/mpl/int.hpp>
-#include <boost/mpl/less.hpp>
-#include <boost/mpl/or.hpp>
-#include <boost/mpl/placeholders.hpp>
-#include <boost/utility/enable_if.hpp>
+#include "boost/mpl/and.hpp"
+#include "boost/mpl/eval_if.hpp"
+#include "boost/mpl/if.hpp"
+#include "boost/mpl/int.hpp"
+#include "boost/mpl/or.hpp"
+#include "boost/mpl/placeholders.hpp"
 
 #include "meta/all_of.hpp"
 #include "meta/all_of_c.hpp"
 #include "meta/filter.hpp"
 #include "meta/map.hpp"
+#include "meta/range.hpp"
 #include "meta/set.hpp"
 #include "meta/vector.hpp"
 
@@ -119,7 +118,7 @@ namespace capability {
 
     template <class... Types> struct all_are_capability_keys
     : meta::all_of_c<(
-          std::is_same<Types, copy_construct>::value
+          std::is_same_v<Types, copy_construct>
           || is_direction<Types>::value)...> {};
 
     /// Evaluate to \c true iff \a Type is a meta::set of capability keys.
@@ -257,7 +256,7 @@ namespace capability {
     template <class Range, class Direction> class detect_capabilities_for_key
     {
         static_assert(
-            std::is_same<Range, typename std::decay<Range>::type>::value,
+            std::is_same_v<Range, typename std::decay<Range>::type>,
             "Internal: Range must be unqualified.");
 
         typedef typename boost::mpl::eval_if<

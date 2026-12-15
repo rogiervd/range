@@ -3,14 +3,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #define BOOST_TEST_MODULE test_range_take
-#include <boost/test/unit_test.hpp>
+#include "boost/test/unit_test.hpp"
 
 #include "range/take.hpp"
 
+#include <cstddef>
 #include <tuple>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
+#include "range/core.hpp"
 #include "range/count.hpp"
 #include "range/function_range.hpp"
 #include "range/std/list.hpp"
@@ -19,6 +22,7 @@
 
 #include "check_equal_behaviour.hpp"
 #include "rime/check/check_equal.hpp"
+#include "rime/core.hpp"
 
 BOOST_AUTO_TEST_SUITE(test_range_take)
 
@@ -50,9 +54,9 @@ BOOST_AUTO_TEST_CASE(test_range_take_vector_runtime)
         // The obviously sensible implementation of take uses an iterator_range
         // for this:
         auto view = range::view(reference);
-        auto first = take(reference, 3);
-        BOOST_MPL_ASSERT((std::is_same<decltype(view), decltype(first)>) );
-        BOOST_CHECK(empty(first));
+        auto taken = take(reference, 3);
+        static_assert(std::is_same_v<decltype(view), decltype(taken)>);
+        BOOST_CHECK(empty(taken));
     }
 
     // HasSize, HasBack, HasDropConstantN, HasDropRuntimeN.
@@ -134,8 +138,8 @@ BOOST_AUTO_TEST_CASE(test_range_take_vector_runtime)
         BOOST_CHECK_EQUAL(first(take_back, back), 27);
 
         auto take_back_next = drop(take_back, back);
-        BOOST_MPL_ASSERT(
-            (std::is_same<decltype(take_back), decltype(take_back_next)>) );
+        static_assert(
+            std::is_same_v<decltype(take_back), decltype(take_back_next)>);
         RIME_CHECK_EQUAL(empty(take_back_next), false);
         BOOST_CHECK_EQUAL(first(take_back_next, back), 7);
 
@@ -159,8 +163,8 @@ BOOST_AUTO_TEST_CASE(test_range_take_vector_runtime)
         BOOST_CHECK_EQUAL(first(take_back, back), 37);
 
         auto take_back_next_2 = drop(take_back, 2);
-        BOOST_MPL_ASSERT(
-            (std::is_same<decltype(take_back), decltype(take_back_next_2)>) );
+        static_assert(
+            std::is_same_v<decltype(take_back), decltype(take_back_next_2)>);
         RIME_CHECK_EQUAL(empty(take_back_next_2), true);
     }
     {
@@ -170,8 +174,8 @@ BOOST_AUTO_TEST_CASE(test_range_take_vector_runtime)
         BOOST_CHECK_EQUAL(first(take_back, back), 37);
 
         auto take_back_next_2 = drop(take_back, 2, back);
-        BOOST_MPL_ASSERT(
-            (std::is_same<decltype(take_back), decltype(take_back_next_2)>) );
+        static_assert(
+            std::is_same_v<decltype(take_back), decltype(take_back_next_2)>);
         RIME_CHECK_EQUAL(empty(take_back_next_2), false);
         BOOST_CHECK_EQUAL(first(take_back_next_2, back), 7);
 
@@ -190,16 +194,16 @@ BOOST_AUTO_TEST_CASE(test_range_take_list_runtime)
         // Unlike in the case of std::vector, take can't return an
         // iterator_range here:
         auto view = range::view(l);
-        auto first = take(l, 3);
-        BOOST_MPL_ASSERT_NOT((std::is_same<decltype(view), decltype(first)>) );
+        auto taken = take(l, 3);
+        static_assert(!std::is_same_v<decltype(view), decltype(taken)>);
         static_assert(
-            range::has<range::callable::first(decltype(first))>::value, "");
-        RIME_CHECK_EQUAL(empty(first), true);
+            range::has<range::callable::first(decltype(taken))>::value);
+        RIME_CHECK_EQUAL(empty(taken), true);
 
         // Second take: the type does not change.
-        auto first_2 = take(first, 2);
-        BOOST_MPL_ASSERT((std::is_same<decltype(first), decltype(first_2)>) );
-        RIME_CHECK_EQUAL(empty(first_2), true);
+        auto taken_2 = take(taken, 2);
+        static_assert(std::is_same_v<decltype(taken), decltype(taken_2)>);
+        RIME_CHECK_EQUAL(empty(taken_2), true);
     }
 
     // HasSize, HasBack, HasDropConstantN, HasDropRuntimeN.
@@ -282,8 +286,8 @@ BOOST_AUTO_TEST_CASE(test_range_take_list_runtime)
         BOOST_CHECK_EQUAL(first(take_back, back), 27);
 
         auto take_back_next = drop(take_back, back);
-        BOOST_MPL_ASSERT(
-            (std::is_same<decltype(take_back), decltype(take_back_next)>) );
+        static_assert(
+            std::is_same_v<decltype(take_back), decltype(take_back_next)>);
         RIME_CHECK_EQUAL(empty(take_back_next, back), false);
         BOOST_CHECK_EQUAL(first(take_back_next, back), 7);
 
@@ -307,8 +311,8 @@ BOOST_AUTO_TEST_CASE(test_range_take_list_runtime)
         BOOST_CHECK_EQUAL(first(take_back, back), 37);
 
         auto take_back_next_2 = drop(drop(take_back, back), back);
-        BOOST_MPL_ASSERT(
-            (std::is_same<decltype(take_back), decltype(take_back_next_2)>) );
+        static_assert(
+            std::is_same_v<decltype(take_back), decltype(take_back_next_2)>);
         RIME_CHECK_EQUAL(empty(take_back_next_2, back), true);
     }
     {
@@ -318,8 +322,8 @@ BOOST_AUTO_TEST_CASE(test_range_take_list_runtime)
         BOOST_CHECK_EQUAL(first(take_back, back), 37);
 
         auto take_back_next_2 = drop(drop(take_back, back), back);
-        BOOST_MPL_ASSERT(
-            (std::is_same<decltype(take_back), decltype(take_back_next_2)>) );
+        static_assert(
+            std::is_same_v<decltype(take_back), decltype(take_back_next_2)>);
         RIME_CHECK_EQUAL(empty(take_back_next_2, back), false);
         BOOST_CHECK_EQUAL(first(take_back_next_2, back), 7);
 
@@ -333,7 +337,7 @@ BOOST_AUTO_TEST_CASE(test_range_take_infinite_homogeneous_runtime)
 
     {
         auto t = take(c, 7);
-        BOOST_MPL_ASSERT((is_homogeneous<decltype(t)>) );
+        static_assert(is_homogeneous<decltype(t)>::value);
         // Not currently true, but maybe it should be?
         // static_assert (range::has::size <decltype (t)>::value, "");
 
@@ -347,7 +351,7 @@ BOOST_AUTO_TEST_CASE(test_range_take_infinite_homogeneous_runtime)
     }
     {
         auto t = take(c, 7);
-        BOOST_MPL_ASSERT((is_homogeneous<decltype(t)>) );
+        static_assert(is_homogeneous<decltype(t)>::value);
         // Not currently true, but maybe it should be?
         // static_assert (range::has::size <decltype (t)>::value, "");
 
@@ -437,7 +441,7 @@ BOOST_AUTO_TEST_CASE(test_range_take_infinite_heterogeneous_constant)
     auto c = count_from(rime::size_t<5>());
 
     auto t = take(c, rime::int_<7>());
-    BOOST_MPL_ASSERT_NOT((is_homogeneous<decltype(t)>) );
+    static_assert(!is_homogeneous<decltype(t)>::value);
 
     RIME_CHECK_EQUAL(first(t), rime::size_t<5>());
     auto t2 = drop(t, rime::int_<4>());
@@ -516,8 +520,8 @@ BOOST_AUTO_TEST_CASE(test_range_take_input_range)
     {
         auto t = take(
             range::make_function_range(produce_consecutive), rime::int_<2>());
-        BOOST_MPL_ASSERT_NOT(
-            (range::has<range::callable::chop_in_place(decltype(t) &)>) );
+        static_assert(
+            !range::has<range::callable::chop_in_place(decltype(t) &)>::value);
     }
 }
 

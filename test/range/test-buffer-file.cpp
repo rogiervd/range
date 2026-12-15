@@ -3,14 +3,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #define BOOST_TEST_MODULE test_range_buffer_file
-#include <boost/test/unit_test.hpp>
+#include "boost/test/unit_test.hpp"
 
 #include "range/file_buffer.hpp"
 
+#include <filesystem>
 #include <fstream>
+#include <ios>
+#include <random>
+#include <string>
+#include <utility>
 
-#include <boost/filesystem/operations.hpp>
-
+#include "range/buffer.hpp"
+#include "range/core.hpp"
 #include "range/count.hpp"
 #include "range/for_each_macro.hpp"
 
@@ -83,8 +88,9 @@ BOOST_AUTO_TEST_CASE(error)
 
 BOOST_AUTO_TEST_CASE(long_file)
 {
-    auto temporary_file_name = boost::filesystem::temp_directory_path()
-        / boost::filesystem::unique_path();
+    std::random_device random;
+    auto temporary_file_name = std::filesystem::temp_directory_path()
+        / ("range-test-buffer-file-" + std::to_string(random()));
 
     // Make 100k file with cycling chars.
     {
@@ -104,7 +110,7 @@ BOOST_AUTO_TEST_CASE(long_file)
         BOOST_CHECK(empty(b));
     }
 
-    boost::filesystem::remove(temporary_file_name);
+    std::filesystem::remove(temporary_file_name);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

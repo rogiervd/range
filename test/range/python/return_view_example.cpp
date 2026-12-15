@@ -9,9 +9,12 @@ test-return_view.py.
 */
 
 // Include Python headers before C++ headers
-#include <nanobind/nanobind.h>
-#include <nanobind/stl/string.h>
+#include "nanobind/nanobind.h"
+#include "nanobind/stl/string.h"  // IWYU pragma: keep
 
+#include "utility/returns.hpp"
+
+#include "range/python/iterator.hpp"
 #include "range/python/return_view.hpp"
 
 #include <vector>

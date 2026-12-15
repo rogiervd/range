@@ -9,11 +9,14 @@
 #include <iterator>
 #include <type_traits>
 
-#include <boost/mpl/and.hpp>
-#include <boost/mpl/if.hpp>
-#include <boost/utility.hpp>
+#include "boost/core/enable_if.hpp"
+#include "boost/mpl/and.hpp"
+#include "boost/mpl/if.hpp"
+#include "boost/mpl/not.hpp"
 
 #include "utility/returns.hpp"
+
+#include "range/direction.hpp"
 
 #include "core.hpp"
 
@@ -30,6 +33,15 @@ An iterator_range based on input iterators can not be copied.
 Therefore, it does not have a copy constructor; first() and drop() only take
 an rvalue, as does chop(), which is the most useful operation.
 An iterator_range based on forward iterators can be copied without any problems.
+
+An iterator_range cannot be default-constructed, since a range must always
+have a valid begin and end.
+
+An iterator_range<Iterator> can be implicitly constructed from an
+iterator_range<OtherIterator> if OtherIterator is convertible to Iterator.
+For example, an iterator_range over a container's iterator can be converted
+into an iterator_range over its const_iterator.
+For input iterators, this conversion is only possible from an rvalue.
 
 <c>default_direction (range)</c> just returns front.
 
@@ -92,8 +104,6 @@ namespace iterator_range_detail {
         iterator_range_base(Iterator const & begin, Iterator const & end)
         : begin_(begin), end_(end)
         {}
-
-        iterator_range_base() = default;
 
         iterator_range_base(iterator_range_base const &) = default;
 
@@ -164,12 +174,33 @@ template <class Iterator> class iterator_range<
     typedef decltype(*std::declval<Iterator const &>()) dereference_type;
 
 public:
-    iterator_range() = default;
     iterator_range(iterator_range const &) = default;
     iterator_range(iterator_range &&) = default;
 
     iterator_range(Iterator const & begin, Iterator const & end)
     : base(begin, end)
+    {}
+
+    /**
+    Construct from an iterator_range with a different iterator type that is
+    convertible to Iterator.
+    For example, this converts a range of non-const iterators into a range of
+    const iterators.
+    */
+    template <
+        class OtherIterator,
+        class Enable =
+            std::enable_if_t<std::is_convertible_v<OtherIterator, Iterator>>>
+    iterator_range(iterator_range<OtherIterator> const & that)
+    : base(that.begin(), that.end())
+    {}
+
+    template <
+        class OtherIterator,
+        class Enable =
+            std::enable_if_t<std::is_convertible_v<OtherIterator, Iterator>>>
+    iterator_range(iterator_range<OtherIterator> && that)
+    : base(std::move(that.begin()), std::move(that.end()))
     {}
 
     iterator_range & operator=(iterator_range const &) = default;
@@ -251,7 +282,6 @@ template <class Iterator> class iterator_range<
     typedef iterator_range_detail::iterator_range_base<Iterator> base;
 
 public:
-    iterator_range() = default;
     // For input iterators, delete the copy constructor and provide only a
     // move constructor.
     iterator_range(iterator_range const &) = delete;
@@ -259,6 +289,19 @@ public:
 
     iterator_range(Iterator const & begin, Iterator const & end)
     : base(begin, end)
+    {}
+
+    /**
+    Construct from an rvalue iterator_range with a different iterator type
+    that is convertible to Iterator.
+    Since input ranges cannot be copied, this is only possible from an rvalue.
+    */
+    template <
+        class OtherIterator,
+        class Enable =
+            std::enable_if_t<std::is_convertible_v<OtherIterator, Iterator>>>
+    iterator_range(iterator_range<OtherIterator> && that)
+    : base(std::move(that.begin()), std::move(that.end()))
     {}
 
     iterator_range & operator=(iterator_range const &) = delete;
@@ -381,7 +424,7 @@ static constexpr auto make_move_iterator_range =
 namespace iterator_range_operation {
 
     template <class IteratorTag, class Range> inline auto implement_chop(
-        iterator_range_tag<IteratorTag> const & tag, Range && range,
+        iterator_range_tag<IteratorTag> const &, Range && range,
         direction::front const & direction)
         RETURNS(
             helper::chop_by_chop_in_place(

@@ -6,13 +6,12 @@
 #define RANGE_DETAIL_CORE_CHOP_IN_PLACE_HPP_INCLUDED
 
 #include <type_traits>
+#include <utility>
 
-#include <boost/mpl/and.hpp>
-#include <boost/mpl/if.hpp>
+#include "utility/returns.hpp"
 
-#include "meta/vector.hpp"
-
-#include "utility/storage.hpp"
+#include "range/detail/core_tag.hpp"
+#include "range/direction.hpp"
 
 #include "core_base.hpp"
 #include "core_chop.hpp"
@@ -209,9 +208,10 @@ namespace helper {
         Range && range, Direction const & direction)
     {
         auto new_range = std::move(range);
-        auto && first = ::range::callable::chop_in_place_direct()(
+        auto && first_element = ::range::callable::chop_in_place_direct()(
             new_range, direction, pick_overload());
-        return Result(static_cast<First &&>(first), std::move(new_range));
+        return Result(
+            static_cast<First &&>(first_element), std::move(new_range));
     }
 
 }  // namespace helper

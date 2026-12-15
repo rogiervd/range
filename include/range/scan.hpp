@@ -7,21 +7,15 @@
 
 #include <type_traits>
 
-#include <boost/mpl/and.hpp>
-#include <boost/mpl/eval_if.hpp>
-#include <boost/mpl/if.hpp>
-#include <boost/mpl/not.hpp>
-#include <boost/mpl/or.hpp>
+#include "boost/mpl/if.hpp"
 
 #include "utility/enable_if_compiles.hpp"
 #include "utility/returns.hpp"
 #include "utility/storage.hpp"
 
-#include "rime/always.hpp"
 #include "rime/call_if.hpp"
 #include "rime/cast.hpp"
 #include "rime/core.hpp"
-#include "rime/enable_if_constant.hpp"
 #include "rime/variant.hpp"
 
 #include "core.hpp"
@@ -485,9 +479,9 @@ namespace scan_operation {
     {
         range.direction_must_be_equal(direction);
         // Get the current state.
-        First first = range::first(range, direction);
+        First state = range::first(range, direction);
         return Result(
-            std::forward<First>(first),
+            std::forward<First>(state),
             range::drop(std::forward<ScanRange>(range), direction));
     }
 
@@ -501,9 +495,9 @@ namespace scan_operation {
     {
         range.direction_must_be_equal(direction);
         // Find the current state.
-        Result first = range::first(range, direction);
+        Result state = range::first(range, direction);
         range = range::drop(std::move(range), direction);
-        return std::forward<Result>(first);
+        return std::forward<Result>(state);
     }
 
 }  // namespace scan_operation

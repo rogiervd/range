@@ -13,9 +13,8 @@ must be explicitly converted into a range.
 
 #include <type_traits>
 
-#include "rime/always.hpp"
-
 #include "range/core.hpp"
+#include "range/direction.hpp"
 #include "range/empty_view.hpp"
 
 namespace range {
@@ -43,7 +42,7 @@ template <class Optional> class optional_view
     typedef typename std::decay<Optional>::type::value_type decayed_value_type;
 
 public:
-    optional_view(Optional & optional) : optional_(optional) {}
+    optional_view(Optional & underlying) : optional_(underlying) {}
 
     // Constness op optional propagates to value type.
     typedef typename std::conditional<

@@ -4,21 +4,19 @@
 
 module(
     name = "range",
-    version = "1.1.1",
+    version = "2.0.0",
 )
 
 bazel_dep(name = "rules_cc", version = "0.2.22")
 bazel_dep(name = "meta", version = "1.1.2")
 bazel_dep(name = "utility", version = "2.0.0")
-bazel_dep(name = "rime", version = "1.1.2")
-bazel_dep(name = "boost.any", version = "1.90.0.bcr.1")
+bazel_dep(name = "rime", version = "1.1.3")
 bazel_dep(name = "boost.iostreams", version = "1.90.0.bcr.2")
 bazel_dep(name = "boost.exception", version = "1.90.0.bcr.1")
-bazel_dep(name = "boost.filesystem", version = "1.90.0.bcr.1")
 
 bazel_dep(name = "boost.test", version = "1.90.0.bcr.1", dev_dependency = True)
 
-bazel_dep(name = "nanobind_bazel", version = "2.12.0")
+bazel_dep(name = "nanobind", version = "3.1.0")
 
 # IDEs as well as other tools can use a compile_commands.json databse to know
 # how files are compiled.
@@ -44,6 +42,13 @@ python.toolchain(
     python_version = "3.12",
 )
 use_repo(python, "python_3_12", "python_3_12_host")
+
+# Do not let rules_python create __init__.py files implicitly in the runfiles
+# of Python targets. This behaviour is deprecated, and will be switched off by
+# default in a future release of rules_python.
+# See https://github.com/bazel-contrib/rules_python/issues/2945
+rules_python_config = use_extension("@rules_python//python/extensions:config.bzl", "config")
+rules_python_config.explicit_init_py(default = True)
 
 # uv toolchain, only used for locking requirements
 uv = use_extension(

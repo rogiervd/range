@@ -7,22 +7,23 @@ Example to be used in the documentation.
 */
 
 #define BOOST_TEST_MODULE example_std_adaptor
-#include <boost/test/unit_test.hpp>
+#include "boost/test/unit_test.hpp"
 
+#include "boost/optional/optional.hpp"
+
+#include "range/core.hpp"
 #include "range/std/string.hpp"
 #include "range/std/tuple.hpp"
 #include "range/std/vector.hpp"
 #include "range/std/view_optional.hpp"
 
+#include <cassert>
 #include <iostream>
 #include <ostream>
 #include <string>
 #include <tuple>
 #include <vector>
 
-#include <boost/optional.hpp>
-
-#include "range/fold.hpp"
 
 BOOST_AUTO_TEST_SUITE(example_std_adaptor)
 
@@ -37,7 +38,7 @@ BOOST_AUTO_TEST_CASE(example_std_adaptor)
     std::tuple<int, std::string, float> various(6, "Hello", 7.5);
 #else
     std::vector<int> integers {5, 7, 9};
-    std::tuple<int, std::string, float> various {6, "Hello", 7.5};
+    std::tuple<int, std::string, float> various {6, "Hello", 7.5f};
 #endif
 
     // Print the first and second element.

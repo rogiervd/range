@@ -3,17 +3,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #define BOOST_TEST_MODULE test_range_reverse
-#include <boost/test/unit_test.hpp>
+#include "boost/test/unit_test.hpp"
 
 #include "range/reverse.hpp"
 
-#include <boost/mpl/assert.hpp>
-
+#include "range/core.hpp"
 #include "range/std/list.hpp"
 #include "range/std/tuple.hpp"
 #include "range/std/vector.hpp"
 
 #include "rime/check/check_equal.hpp"
+#include "rime/core.hpp"
 
 BOOST_AUTO_TEST_SUITE(test_range_reverse)
 
@@ -32,10 +32,10 @@ using range::size;
 
 BOOST_AUTO_TEST_CASE(test_range_reverse_static)
 {
-    BOOST_MPL_ASSERT_NOT((range::has<range::callable::reverse(int)>) );
-    BOOST_MPL_ASSERT_NOT((range::has<range::callable::reverse()>) );
-    BOOST_MPL_ASSERT(
-        (range::has<range::callable::reverse(std::vector<int> &)>) );
+    static_assert(!range::has<range::callable::reverse(int)>::value);
+    static_assert(!range::has<range::callable::reverse()>::value);
+    static_assert(
+        range::has<range::callable::reverse(std::vector<int> &)>::value);
 }
 
 BOOST_AUTO_TEST_CASE(test_range_reverse_homogeneous)
@@ -156,10 +156,9 @@ BOOST_AUTO_TEST_CASE(test_range_reverse_homogeneous)
         std::list<char> l;
 
         auto r = reverse(l);
+        static_assert(!range::has<range::callable::size(decltype(r))>::value);
         static_assert(
-            !range::has<range::callable::size(decltype(r))>::value, "");
-        static_assert(
-            !range::has<range::callable::drop(int, decltype(r))>::value, "");
+            !range::has<range::callable::drop(int, decltype(r))>::value);
 
         BOOST_CHECK(empty(r));
 
@@ -253,6 +252,31 @@ BOOST_AUTO_TEST_CASE(test_range_reverse_heterogeneous)
         RIME_CHECK_EQUAL(first(drop(r, rime::size_t<2u>(), back), back), false);
 
         RIME_CHECK_EQUAL(empty(drop(r, rime::size_t<3u>())), rime::true_);
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_range_reverse_range_based_for)
+{
+    std::vector<int> v {7, 18, 29};
+
+    // Read the elements in reverse order.
+    {
+        std::vector<int> result;
+        for (auto & element : reverse(v)) {
+            result.push_back(element);
+        }
+        BOOST_CHECK((result == std::vector<int> {29, 18, 7}));
+    }
+
+    // Modify the underlying elements through the reference.
+    {
+        int count = 0;
+        for (auto & element : reverse(v)) {
+            element += 100 * count;
+            ++count;
+        }
+        BOOST_CHECK_EQUAL(count, 3);
+        BOOST_CHECK((v == std::vector<int> {207, 118, 29}));
     }
 }
 

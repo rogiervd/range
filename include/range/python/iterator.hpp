@@ -10,7 +10,7 @@ Expose views as Python iterators.
 #define RANGE_PYTHON_ITERATOR_HPP_INCLUDED
 
 // Include Python headers before C++ headers
-#include <nanobind/nanobind.h>
+#include "nanobind/nanobind.h"
 
 #include <cstdint>
 #include <type_traits>
@@ -18,7 +18,9 @@ Expose views as Python iterators.
 #include "utility/disable_if_same.hpp"
 
 #include "range/any_range.hpp"
+#include "range/any_range/capability.hpp"
 #include "range/core.hpp"
+#include "range/direction.hpp"
 #include "range/transform.hpp"
 
 namespace range { namespace python {
@@ -118,14 +120,14 @@ namespace range { namespace python {
             is_view<View>::value, "view_caster can only be used on views.");
 
         static_assert(
-            std::is_same<View, typename std::decay<View>::type>::value,
+            std::is_same_v<View, typename std::decay<View>::type>,
             "view_caster requires an unqualified type.");
 
         static_assert(
-            std::is_same<
+            std::is_same_v<
                 typename decayed_result_of<
                     callable::default_direction(View)>::type,
-                direction::front>::value,
+                direction::front>,
             "The default direction must be direction::front.");
 
         using Value = View;
@@ -143,12 +145,12 @@ namespace range { namespace python {
         }
 
         static nanobind::handle from_cpp(
-            View const & view, nanobind::rv_policy,
+            View const & range_view, nanobind::rv_policy,
             nanobind::detail::cleanup_list *)
         {
             // Make a typed iterator, owned by Python.
             return nanobind::cast(
-                       python_iterator(range::view(view)),
+                       python_iterator(range::view(range_view)),
                        nanobind::rv_policy::move)
                 .release();
         }

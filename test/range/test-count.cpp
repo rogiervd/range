@@ -3,17 +3,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #define BOOST_TEST_MODULE test_range_count
-#include <boost/test/unit_test.hpp>
+#include "boost/test/unit_test.hpp"
 
 #include "range/count.hpp"
 
+#include <cstddef>
 #include <type_traits>
+#include <vector>
 
 #include "range/core.hpp"
+#include "range/direction.hpp"
 #include "range/for_each_macro.hpp"
 #include "range/reverse.hpp"
 
 #include "rime/check/check_equal.hpp"
+#include "rime/core.hpp"
 
 BOOST_AUTO_TEST_SUITE(test_range_count)
 
@@ -44,9 +48,33 @@ BOOST_AUTO_TEST_CASE(straightforward)
     }
     {
         int total = 0;
+        for (int n : count(10)) {
+            total += n;
+        }
+        BOOST_CHECK_EQUAL(total, 45);
+    }
+    {
+        int total = 0;
         RANGE_FOR_EACH(n, count(5, 8))
         total += n;
         BOOST_CHECK_EQUAL(total, 18);
+    }
+    {
+        int total = 0;
+        for (int n : count(5, 8)) {
+            total += n;
+        }
+        BOOST_CHECK_EQUAL(total, 18);
+    }
+    {
+        int total = 0;
+        for (int n : count()) {
+            if (n > 6) {
+                break;
+            }
+            total += n;
+        }
+        BOOST_CHECK_EQUAL(total, 1 + 2 + 3 + 4 + 5 + 6);
     }
 }
 
@@ -67,7 +95,7 @@ BOOST_AUTO_TEST_CASE(example_decrement_unsigned)
     // This is a correct implementation.
     {
         int current = 4;
-        for (int i = values.size() - 1; i >= 0; --i) {
+        for (int i = int(values.size()) - 1; i >= 0; --i) {
             current = values[i] / current;
         }
         BOOST_CHECK_EQUAL(current, 19);
@@ -86,7 +114,7 @@ BOOST_AUTO_TEST_CASE(example_decrement_unsigned)
     // every time:
     {
         int current = 4;
-        for (unsigned i = values.size(); i > 0; --i) {
+        for (unsigned i = unsigned(values.size()); i > 0; --i) {
             current = values[i - 1] / current;
         }
         BOOST_CHECK_EQUAL(current, 19);
@@ -96,7 +124,7 @@ BOOST_AUTO_TEST_CASE(example_decrement_unsigned)
         RANGE_FOR_EACH(i, reverse(count(values.size())))
         {
             static_assert(
-                std::is_same<decltype(i), std::size_t &&>::value,
+                std::is_same_v<decltype(i), std::size_t &&>,
                 "Should be the same type as values.size(), with &&.");
             current = values[i] / current;
         }
@@ -108,7 +136,7 @@ template <
     class True, class Zero, class One, class Two, class Three, class Four,
     class Five, class Six>
 void check_finite(
-    True true_, Zero zero, One one, Two two, Three three, Four four, Five five,
+    True true_, Zero zero, One one, Two two, Three three, Four, Five five,
     Six six)
 {
     {
@@ -193,7 +221,7 @@ void check_finite(
 
         // This does not have to be true:
         // rime::size_t<1> vs rime::constant <size_t, 1>.
-        // BOOST_MPL_ASSERT ((std::is_same <decltype (c), decltype (c2)>));
+        // static_assert(std::is_same <decltype (c), decltype (c2)>::value);
 
         RIME_CHECK_EQUAL(first(c), three);
         RIME_CHECK_EQUAL(first(c2), three);
@@ -229,7 +257,7 @@ void check_finite_negative(
 }
 
 template <class Zero, class One, class Two, class Three, class Four>
-void check_infinite(Zero zero, One one, Two two, Three three, Four four)
+void check_infinite(Zero, One one, Two two, Three three, Four four)
 {
     auto c = count_from(one);
 
@@ -259,15 +287,11 @@ void check_infinite_negative(
     RIME_CHECK_EQUAL(empty(c), rime::false_);
     RIME_CHECK_EQUAL(empty(c, front), rime::false_);
 
-    static_assert(!range::has<range::callable::size(decltype(c))>::value, "");
-    static_assert(
-        !range::has<range::callable::size(
-            direction::front, decltype(c))>::value,
-        "");
-    static_assert(
-        !range::has<range::callable::first(
-            direction::back, decltype(c))>::value,
-        "");
+    static_assert(!range::has<range::callable::size(decltype(c))>::value);
+    static_assert(!range::has<range::callable::size(
+                      direction::front, decltype(c))>::value);
+    static_assert(!range::has<range::callable::first(
+                      direction::back, decltype(c))>::value);
 
     RIME_CHECK_EQUAL(first(c), minus_two);
     auto c2 = drop(c);
@@ -356,7 +380,7 @@ BOOST_AUTO_TEST_CASE(homogeneous)
     // Check that chop works properly.
     {
         auto c = count(3);
-        BOOST_MPL_ASSERT((is_homogeneous<decltype(c)>) );
+        static_assert(is_homogeneous<decltype(c)>::value);
 
         auto chopped = chop(c, back);
         BOOST_CHECK_EQUAL(chopped.first(), 2);
@@ -387,13 +411,13 @@ BOOST_AUTO_TEST_CASE(homogeneous)
 
     {
         auto c = count(3);
-        BOOST_MPL_ASSERT((is_homogeneous<decltype(c)>) );
+        static_assert(is_homogeneous<decltype(c)>::value);
     }
     {
         // Without arguments: start at std::size_t (0).
         auto c = count();
 
-        BOOST_MPL_ASSERT((is_homogeneous<decltype(c)>) );
+        static_assert(is_homogeneous<decltype(c)>::value);
 
         BOOST_CHECK(default_direction(c) == front);
 

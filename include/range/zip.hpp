@@ -8,9 +8,7 @@
 #include <type_traits>
 #include <utility>
 
-#include <boost/mpl/and.hpp>
-#include <boost/mpl/if.hpp>
-#include <boost/mpl/or.hpp>
+#include "boost/core/enable_if.hpp"
 
 #include "meta/all_of_c.hpp"
 #include "meta/vector.hpp"
@@ -19,6 +17,8 @@
 #include "utility/returns.hpp"
 
 #include "rime/min.hpp"
+
+#include "range/direction.hpp"
 
 #include "core.hpp"
 
@@ -444,12 +444,12 @@ namespace zip_operation {
             view_once(std::move(r.underlying())), lazy::chop(direction)));
         // Produce underlying with rvalue references to the "first"
         // elements first1 &&, first2 &&, ...
-        auto first = transform(chopped, zip_detail::move_first());
+        auto firsts = transform(chopped, zip_detail::move_first());
         // ... and the "rest" elements
         // rest1 &&, rest2 &&, ....
         auto rest = transform(chopped, zip_detail::move_rest());
 
-        return Result(std::move(first), NewRest(direction, std::move(rest)));
+        return Result(std::move(firsts), NewRest(direction, std::move(rest)));
     }
 
 }  // namespace zip_operation

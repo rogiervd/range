@@ -3,17 +3,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #define BOOST_TEST_MODULE range_equal_test
-#include <boost/test/unit_test.hpp>
+#include "boost/test/unit_test.hpp"
 
 #include "range/equal.hpp"
 
 #include <tuple>
 #include <vector>
 
+#include "range/core.hpp"
 #include "range/std/tuple.hpp"
 #include "range/std/vector.hpp"
 
 #include "rime/check/check_equal.hpp"
+#include "rime/core.hpp"
 
 BOOST_AUTO_TEST_SUITE(range_equal_test_suite)
 

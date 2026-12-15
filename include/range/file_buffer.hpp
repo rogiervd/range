@@ -5,15 +5,23 @@
 #ifndef RANGE_FILE_BUFFER_HPP_INCLUDED
 #define RANGE_FILE_BUFFER_HPP_INCLUDED
 
+#include <cerrno>
 #include <cstdio>
+#include <ios>
+#include <memory>
+#include <streambuf>
+#include <string>
+#include <utility>
 
-#include <boost/iostreams/filter/gzip.hpp>
-#include <boost/iostreams/filtering_stream.hpp>
-#include <boost/iostreams/stream.hpp>
+#include "boost/exception/exception.hpp"
+#include "boost/iostreams/categories.hpp"
+#include "boost/iostreams/filter/gzip.hpp"
+#include "boost/iostreams/filtering_streambuf.hpp"
+#include "boost/iostreams/stream_buffer.hpp"
 
-#include <boost/exception/errinfo_errno.hpp>
-#include <boost/exception/errinfo_file_name.hpp>
-#include <boost/exception/info.hpp>
+#include "boost/exception/errinfo_errno.hpp"
+#include "boost/exception/errinfo_file_name.hpp"
+#include "boost/exception/info.hpp"
 
 #include "buffer.hpp"
 
@@ -157,7 +165,7 @@ template <class Char> class file_element_producer
     stream_buffer_ptr stream_buffer_;
 
 protected:
-    virtual pointer get_next()
+    pointer get_next() override
     {
         return pointer::template construct<file_element_producer>(
             std::move(stream_buffer_));

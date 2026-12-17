@@ -42,10 +42,22 @@ public:
     {}
 };
 
-template <class Range> inline auto back_default_view(Range && range) RETURNS(
-    back_default_range<
-        typename range::decayed_result_of<range::callable::view(Range)>::type>(
-        range::view(std::forward<Range>(range))));
+/**
+Wrap a view in a back_default_range.
+*/
+template <class Underlying>
+inline back_default_range<typename std::decay<Underlying>::type>
+    make_back_default_range(Underlying && underlying)
+{
+    return back_default_range<typename std::decay<Underlying>::type>(
+        std::forward<Underlying>(underlying));
+}
+
+/**
+Produce a view on the range with default direction \c range::back.
+*/
+template <class Range> inline auto back_default_view(Range && range)
+    RETURNS(make_back_default_range(range::view(std::forward<Range>(range))));
 
 struct back_default_range_tag {};
 
@@ -78,18 +90,12 @@ template <class Range, class Direction> auto implement_first(
     RETURNS(
         range::first(range::helper::get_underlying<Range>(range), direction));
 
-template <
-    class Range, class Increment, class Direction,
-    class Result = back_default_range<typename std::decay<decltype(range::drop(
-        range::helper::get_underlying<Range>(std::declval<Range &>()),
-        std::declval<Increment>(), std::declval<Direction>()))>::type>>
-Result implement_drop(
+template <class Range, class Increment, class Direction> auto implement_drop(
     back_default_range_tag const &, Range && range, Increment const & increment,
     Direction const & direction)
-{
-    return Result(
+    RETURNS(make_back_default_range(
         range::drop(
-            range::helper::get_underlying<Range>(range), increment, direction));
-}
+            range::helper::get_underlying<Range>(range), increment,
+            direction)));
 
 #endif  // RANGE_TEST_BACK_DEFAULT_RANGE_HPP_INCLUDED

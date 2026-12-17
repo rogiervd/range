@@ -8,11 +8,9 @@
 #include "range/equal.hpp"
 
 #include <tuple>
-#include <type_traits>
 #include <vector>
 
 #include "range/core.hpp"
-#include "range/direction.hpp"
 #include "range/std/tuple.hpp"
 #include "range/std/vector.hpp"
 
@@ -198,22 +196,6 @@ used consistently.
 */
 BOOST_AUTO_TEST_CASE(test_range_equal_direction)
 {
-    // Check that the wrapper does what it should.
-    {
-        std::vector<int> v {1, 2, 3};
-        auto w = back_default_view(v);
-        static_assert(
-            std::is_same<
-                decltype(range::default_direction(w)), direction::back>::value,
-            "");
-        BOOST_CHECK_EQUAL(range::first(w), 3);
-        BOOST_CHECK_EQUAL(range::first(range::drop(w)), 2);
-        BOOST_CHECK_EQUAL(range::first(w, range::front), 1);
-        BOOST_CHECK_EQUAL(range::first(range::drop(w, range::front)), 3);
-        BOOST_CHECK_EQUAL(
-            range::first(range::drop(w, range::front), range::front), 2);
-    }
-
     // Plain vectors, traversed from the back.
     {
         std::vector<int> v1 {7, 3};

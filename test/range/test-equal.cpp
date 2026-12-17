@@ -8,89 +8,18 @@
 #include "range/equal.hpp"
 
 #include <tuple>
+#include <type_traits>
 #include <vector>
 
 #include "range/core.hpp"
-#include "range/helper/underlying.hpp"
+#include "range/direction.hpp"
 #include "range/std/tuple.hpp"
 #include "range/std/vector.hpp"
 
 #include "rime/check/check_equal.hpp"
 #include "rime/core.hpp"
 
-/**
-Wrapper range whose default direction is \c range::back instead of
-\c range::front.
-Everything else is forwarded to the underlying range.
-This makes it possible to test whether algorithms pass the direction on
-consistently, instead of falling back to the default direction.
-*/
-template <class Underlying> class back_default_range
-{
-public:
-    typedef Underlying underlying_type;
-
-private:
-    Underlying underlying_;
-
-    template <class Wrapper>
-    friend class range::helper::callable::get_underlying;
-
-public:
-    explicit back_default_range(Underlying const & underlying)
-    : underlying_(underlying)
-    {}
-};
-
-template <class Range> inline auto back_default_view(Range && range) RETURNS(
-    back_default_range<
-        typename range::decayed_result_of<range::callable::view(Range)>::type>(
-        range::view(std::forward<Range>(range))));
-
-struct back_default_range_tag {};
-
-namespace range {
-template <class Underlying>
-struct tag_of_qualified<back_default_range<Underlying>>
-{
-    typedef back_default_range_tag type;
-};
-}  // namespace range
-
-template <class Range> inline direction::back implement_default_direction(
-    back_default_range_tag const &, Range &&)
-{
-    return range::back;
-}
-
-template <class Range, class Direction> auto implement_empty(
-    back_default_range_tag const &, Range && range, Direction const & direction)
-    RETURNS(
-        range::empty(range::helper::get_underlying<Range>(range), direction));
-
-template <class Range, class Direction> auto implement_size(
-    back_default_range_tag const &, Range && range, Direction const & direction)
-    RETURNS(
-        range::size(range::helper::get_underlying<Range>(range), direction));
-
-template <class Range, class Direction> auto implement_first(
-    back_default_range_tag const &, Range && range, Direction const & direction)
-    RETURNS(
-        range::first(range::helper::get_underlying<Range>(range), direction));
-
-template <
-    class Range, class Increment, class Direction,
-    class Result = back_default_range<typename std::decay<decltype(range::drop(
-        range::helper::get_underlying<Range>(std::declval<Range &>()),
-        std::declval<Increment>(), std::declval<Direction>()))>::type>>
-Result implement_drop(
-    back_default_range_tag const &, Range && range, Increment const & increment,
-    Direction const & direction)
-{
-    return Result(
-        range::drop(
-            range::helper::get_underlying<Range>(range), increment, direction));
-}
+#include "back_default_range.hpp"
 
 BOOST_AUTO_TEST_SUITE(range_equal_test_suite)
 

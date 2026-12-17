@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2014, 2015 Rogier van Dalen
+// SPDX-FileCopyrightText: Copyright 2014, 2015, 2026 Rogier van Dalen
 //
 // SPDX-License-Identifier: Apache-2.0
 
@@ -16,6 +16,9 @@
 
 #include "rime/check/check_equal.hpp"
 #include "rime/core.hpp"
+
+#include "weird_count.hpp"
+#include "weird_direction.hpp"
 
 BOOST_AUTO_TEST_SUITE(range_equal_test_suite)
 
@@ -184,6 +187,33 @@ BOOST_AUTO_TEST_CASE(test_range_equal_constants)
     RIME_CHECK_EQUAL(
         range::equal(std::make_tuple(four, 2), std::make_tuple(four, one)),
         false);
+}
+
+/*
+weird_count has no usable default direction, so this checks that the direction
+that is passed in is used for every operation, including drop().
+Since weird_count is infinite, the predicate stops the comparison.
+*/
+BOOST_AUTO_TEST_CASE(test_range_equal_weird_count)
+{
+    weird_direction direction(7);
+
+    RIME_CHECK_EQUAL(
+        range::equal(weird_count(0), weird_count(1), direction), false);
+
+    std::vector<int> left;
+    std::vector<int> right;
+    auto stop_after_three = [&left, &right](int i, int j) {
+        left.push_back(i);
+        right.push_back(j);
+        return left.size() < 3;
+    };
+    RIME_CHECK_EQUAL(
+        range::equal(
+            weird_count(0), weird_count(5), direction, stop_after_three),
+        false);
+    BOOST_CHECK((left == std::vector<int> {0, 1, 2}));
+    BOOST_CHECK((right == std::vector<int> {5, 6, 7}));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

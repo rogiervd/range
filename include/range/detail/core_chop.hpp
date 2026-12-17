@@ -159,8 +159,7 @@ public:
         return get_element<Position>(c);
     }
 
-    template <std::size_t Position>
-    friend decltype(auto) get(chopped const & c)
+    template <std::size_t Position> friend decltype(auto) get(chopped const & c)
     {
         return get_element<Position>(c);
     }

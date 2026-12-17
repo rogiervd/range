@@ -35,9 +35,9 @@ BOOST_AUTO_TEST_CASE(compile_time)
     static_assert(std::is_same_v<
                   std::tuple_element<1, chopped<int, std::string>>::type,
                   std::string>);
-    static_assert(std::is_same_v<
-                  std::tuple_element<0, chopped<int &, std::string>>::type,
-                  int &>);
+    static_assert(
+        std::is_same_v<
+            std::tuple_element<0, chopped<int &, std::string>>::type, int &>);
     static_assert(std::is_same_v<
                   std::tuple_element<0, chopped<int, std::string> const>::type,
                   int const>);

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2014, 2015 Rogier van Dalen
+// SPDX-FileCopyrightText: Copyright 2014, 2015, 2026 Rogier van Dalen
 //
 // SPDX-License-Identifier: Apache-2.0
 
@@ -38,8 +38,8 @@ namespace equal_detail {
                             range::first(range2, direction))) {
                         return false;
                     }
-                    range1 = range::drop(range1);
-                    range2 = range::drop(range2);
+                    range1 = range::drop(range1, direction);
+                    range2 = range::drop(range2, direction);
                 }
                 return range::empty(range1, direction)
                     == range::empty(range2, direction);

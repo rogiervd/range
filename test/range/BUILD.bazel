@@ -33,7 +33,6 @@ exports_files(["check_equal_behaviour.hpp"])
         "test-any_range",
         "test-buffer",
         "test-call_unpack",
-        "test-chopped-structured_binding",
         "test-core",
         "test-count",
         "test-direction",

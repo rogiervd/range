@@ -17,6 +17,7 @@
 #include "rime/check/check_equal.hpp"
 #include "rime/core.hpp"
 
+#include "back_default_range.hpp"
 #include "weird_count.hpp"
 #include "weird_direction.hpp"
 
@@ -214,6 +215,65 @@ BOOST_AUTO_TEST_CASE(test_range_equal_weird_count)
         false);
     BOOST_CHECK((left == std::vector<int> {0, 1, 2}));
     BOOST_CHECK((right == std::vector<int> {5, 6, 7}));
+}
+
+/*
+The direction that is passed in, or the default direction of the first range,
+must be used consistently for empty(), first(), and drop().
+These ranges only differ in elements that are reached when the direction is
+used consistently.
+*/
+BOOST_AUTO_TEST_CASE(test_range_equal_direction)
+{
+    // Plain vectors, traversed from the back.
+    {
+        std::vector<int> v1 {7, 3};
+        std::vector<int> v2 {1, 3};
+
+        BOOST_CHECK(!range::equal(v1, v2));
+        BOOST_CHECK(!range::equal(v1, v2, range::front));
+        BOOST_CHECK(!range::equal(v1, v2, range::back));
+        BOOST_CHECK(!range::equal(v1, v2, range::back, approximately_equal));
+    }
+
+    // Ranges with default direction "back", traversed from the front.
+    {
+        std::vector<int> v1 {1, 7};
+        std::vector<int> v2 {1, 3};
+        auto w1 = back_default_view(v1);
+        auto w2 = back_default_view(v2);
+
+        BOOST_CHECK(!range::equal(w1, w2));
+        BOOST_CHECK(!range::equal(w1, w2, range::back));
+        BOOST_CHECK(!range::equal(w1, w2, range::front));
+        BOOST_CHECK(!range::equal(w1, w2, range::front, approximately_equal));
+    }
+
+    // Ranges with default direction "back", traversed in their default
+    // direction.
+    {
+        std::vector<int> v1 {7, 3};
+        std::vector<int> v2 {1, 3};
+        auto w1 = back_default_view(v1);
+        auto w2 = back_default_view(v2);
+
+        BOOST_CHECK(!range::equal(w1, w2));
+        BOOST_CHECK(!range::equal(w1, w2, approximately_equal));
+        // Mixed: the default direction of the first range is used.
+        BOOST_CHECK(!range::equal(w1, v2));
+        BOOST_CHECK(!range::equal(v1, w2));
+    }
+
+    // Equal ranges.
+    {
+        std::vector<int> v {1, 2, 3};
+        auto w = back_default_view(v);
+        BOOST_CHECK(range::equal(w, w));
+        BOOST_CHECK(range::equal(w, w, range::front));
+        BOOST_CHECK(range::equal(w, w, range::back));
+        BOOST_CHECK(range::equal(w, v));
+        BOOST_CHECK(range::equal(v, w));
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

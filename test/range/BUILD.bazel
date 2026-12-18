@@ -18,6 +18,7 @@ exports_files(["check_equal_behaviour.hpp"])
         size = "small",
         srcs = [
             test_name + ".cpp",
+            "back_default_range.hpp",
             "unique_range.hpp",
             "weird_count.hpp",
             "weird_direction.hpp",
@@ -31,6 +32,7 @@ exports_files(["check_equal_behaviour.hpp"])
         "example-fibonacci",
         "test-all_of_any_of",
         "test-any_range",
+        "test-back_default_range",
         "test-buffer",
         "test-call_unpack",
         "test-core",

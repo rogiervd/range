@@ -5,6 +5,7 @@
 #ifndef RANGE_DETAIL_CORE_CHOP_HPP_INCLUDED
 #define RANGE_DETAIL_CORE_CHOP_HPP_INCLUDED
 
+#include <cstddef>
 #include <type_traits>
 #include <utility>
 
@@ -29,6 +30,13 @@ This class is extremely simple.
 It is assignable if \a First and \a Rest are assignable.
 This is also the case if \a First is a reference type, a function type, or an
 array.
+
+Structured binding is supported:
+\code
+auto [first, rest] = range::chop(std::move(r));
+\endcode
+Element 0 is the first element, of type \a First; element 1 is the rest of the
+range, of type \a Rest.
 
 \tparam First
     The type of the first element of a range.
@@ -120,6 +128,46 @@ public:
     The lifetime of the result is not restricted to the lifetime of this object.
     */
     Rest forward_rest() { return std::forward<Rest>(rest_); }
+
+private:
+    /**
+    Return element \a Position (0 for the first element, 1 for the rest) of
+    \a c, qualified as \a Chopped (which is chopped, possibly const, as an
+    lvalue or rvalue reference).
+    */
+    template <std::size_t Position, class Chopped>
+    static decltype(auto) get_element(Chopped && c)
+    {
+        static_assert(Position < 2, "range::chopped has only two elements.");
+        if constexpr (Position == 0) {
+            utility::storage::get<First, Chopped &&> extract;
+            return extract(c.first_);
+        } else {
+            utility::storage::get<Rest, Chopped &&> extract;
+            return extract(c.rest_);
+        }
+    }
+
+public:
+    /** \brief
+    Return element \a Position of a chopped object, for structured binding.
+    Element 0 is the first element; element 1 is the rest of the range.
+    The return types follow those of \c std::get on \c std::tuple.
+    */
+    template <std::size_t Position> friend decltype(auto) get(chopped & c)
+    {
+        return get_element<Position>(c);
+    }
+
+    template <std::size_t Position> friend decltype(auto) get(chopped const & c)
+    {
+        return get_element<Position>(c);
+    }
+
+    template <std::size_t Position> friend decltype(auto) get(chopped && c)
+    {
+        return get_element<Position>(std::move(c));
+    }
 };
 
 namespace helper {
@@ -277,5 +325,29 @@ This is an operation that ranges that cannot be copied will often implement.
 static auto const chop = callable::chop();
 
 }  // namespace range
+
+/* C++ structured binding support for range::chopped. */
+
+namespace std {
+
+// tuple_size and tuple_element must be specialised in the std namespace.
+
+template <class First, class Rest>
+struct tuple_size<::range::chopped<First, Rest>>
+: std::integral_constant<std::size_t, 2> {};
+
+template <class First, class Rest>
+struct tuple_element<0, ::range::chopped<First, Rest>>
+{
+    typedef First type;
+};
+
+template <class First, class Rest>
+struct tuple_element<1, ::range::chopped<First, Rest>>
+{
+    typedef Rest type;
+};
+
+}  // namespace std
 
 #endif  // RANGE_DETAIL_CORE_CHOP_HPP_INCLUDED

@@ -1,0 +1,74 @@
+// SPDX-FileCopyrightText: Copyright 2014 Rogier van Dalen
+//
+// SPDX-License-Identifier: Apache-2.0
+
+/**
+Check that handling large lists does not cause stack overflows.
+Call this with "--full" on the command line (and without Valgrind, probably) to
+run the test with enough elements to cause stack overflows.
+*/
+
+#define BOOST_TEST_MODULE test_range_shared_list_large
+#include <boost/test/unit_test.hpp>
+
+#include "container/shared_list.hpp"
+
+#include <vector>
+#include "range/std/container.hpp"
+
+#include "range/count.hpp"
+#include "range/for_each_macro.hpp"
+
+BOOST_AUTO_TEST_SUITE(test_suite_range_shared_list_large)
+
+typedef range::shared_list<int> shared_list;
+
+/**
+Check that handling large lists does not cause stack overflows.
+
+This can happen in various scenarios.
+Destruction is one.
+Construction from a large (homogeneous) container is another.
+*/
+BOOST_AUTO_TEST_CASE(test_range_shared_list_construct_large)
+{
+    std::size_t size = command_line_contains("--full") ? 1000000 : 1000;
+    std::vector<int> v(size, -1);
+    BOOST_CHECK_EQUAL(v.size(), size);
+
+    // Construct a large shared_list.
+    {
+        shared_list l(v);
+        BOOST_CHECK_EQUAL(l.first(), -1);
+
+        // Destruct it.
+    }
+
+    // Construct a large shared_list that actually has a shared tail.
+    {
+        shared_list l2;
+        {
+            shared_list l1(v);
+            BOOST_CHECK_EQUAL(l1.first(), -1);
+
+            l2 = l1;
+            // for (std::size_t i = 0; i != size; ++ i)
+            RANGE_FOR_EACH(i, range::count(size))
+            l2.push(range::front, int(i));
+
+            // Destruct l1.
+        }
+        BOOST_CHECK_EQUAL(l2.first(), size - 1);
+        // Destruct l2.
+    }
+
+    // Use push_range() from a range with many elements.
+    {
+        shared_list l;
+        l.push(7);
+        l.push(318);
+        l.push_range(v);
+    }
+}
+
+BOOST_AUTO_TEST_SUITE_END()

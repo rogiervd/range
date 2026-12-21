@@ -11,6 +11,7 @@ cc_library(
     name = "range",
     # Headers that a user of this library can include.
     hdrs = glob([
+        "include/container/*.hpp",
         "include/range/*.hpp",
         "include/range/detail/*.hpp",
         "include/range/helper/*.hpp",

@@ -9,8 +9,7 @@ run the test with enough elements to cause stack overflows.
 */
 
 #define BOOST_TEST_MODULE test_range_shared_list_large
-#include "utility/test/boost_unit_test.hpp"
-#include "utility/test/boost_unit_test_command_line.hpp"
+#include <boost/test/unit_test.hpp>
 
 #include "container/shared_list.hpp"
 

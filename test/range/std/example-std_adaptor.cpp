@@ -82,6 +82,7 @@ BOOST_AUTO_TEST_CASE(example_view_optional)
     assert(size(three_view) == 1);
     assert(first(three_view) == 3);
     assert(empty(drop(three_view)));
+    (void) none;
     (void) three_view;
 }
 
